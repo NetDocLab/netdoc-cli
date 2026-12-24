@@ -1,0 +1,179 @@
+name: Tests (CI)
+env:
+  PYTHON_VERSION: 3.12
+  DB_NAME: netdoc_db
+  DB_USERNAME: netdoc_user
+  DB_PASSWORD: netdoc_pass
+  DB_HOST: localhost
+  DJANGO_ALLOWED_HOSTS: '*'
+  DJANGO_SECRET_KEY: django-insecure-CHANGE-ME-IN-PRODUCTION
+  DJANGO_ENCRYPTION_KEY: django-insecure-CHANGE-ME-IN-PRODUCTION-ERR=
+  CELERY_BROKER_URL: not-used-in-tests
+  SECURE_SSL_REDIRECT: false
+  SDK_STRICT: false
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    # Skip release-please PRs: they only touch these files
+    paths-ignore:
+      - CHANGELOG.md
+      - .release-please-manifest.json
+      - pyproject.toml
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (backend)
+        uses: actions/checkout@v6
+        with:
+          repository: NetDocLab/netdoc
+          path: netdoc
+          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          token: ${{ secrets.NETDOC_REPO_TOKEN }}
+      - name: Checkout (SDK)
+        uses: actions/checkout@v6
+        with:
+          repository: NetDocLab/netdoc-sdk
+          path: netdoc-sdk
+      - name: Checkout (CLI)
+        uses: actions/checkout@v6
+        with:
+          path: netdoc-cli
+      - name: Install Poetry
+        run: pipx install poetry
+      - name: Display Poetry version
+        run: poetry --version
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+          cache-dependency-path: |
+            netdoc/poetry.lock
+            netdoc-sdk/poetry.lock
+            netdoc-cli/poetry.lock
+      - name: Configure Poetry
+        run: poetry config virtualenvs.in-project true
+      - name: make install
+        run: make install
+        working-directory: netdoc-cli
+      - name: make lint
+        run: make lint
+        working-directory: netdoc-cli
+  unit-test:
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (backend)
+        uses: actions/checkout@v6
+        with:
+          repository: NetDocLab/netdoc
+          path: netdoc
+          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          token: ${{ secrets.NETDOC_REPO_TOKEN }}
+      - name: Checkout (SDK)
+        uses: actions/checkout@v6
+        with:
+          repository: NetDocLab/netdoc-sdk
+          path: netdoc-sdk
+      - name: Checkout (CLI)
+        uses: actions/checkout@v6
+        with:
+          path: netdoc-cli
+      - name: Install Poetry
+        run: pipx install poetry
+      - name: Display Poetry version
+        run: poetry --version
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+          cache-dependency-path: |
+            netdoc/poetry.lock
+            netdoc-sdk/poetry.lock
+            netdoc-cli/poetry.lock
+      - name: Configure Poetry
+        run: poetry config virtualenvs.in-project true
+      - name: make install
+        run: make install
+        working-directory: netdoc-cli
+      - name: make unit-test
+        run: make unit-test
+        working-directory: netdoc-cli
+  integration-test:
+    needs: unit-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ${{ env.DB_NAME }}
+          POSTGRES_USER: ${{ env.DB_USERNAME }}
+          POSTGRES_PASSWORD: ${{ env.DB_PASSWORD }}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - name: Checkout (backend)
+        uses: actions/checkout@v6
+        with:
+          repository: NetDocLab/netdoc
+          path: netdoc
+          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          token: ${{ secrets.NETDOC_REPO_TOKEN }}
+      - name: Checkout (SDK)
+        uses: actions/checkout@v6
+        with:
+          repository: NetDocLab/netdoc-sdk
+          path: netdoc-sdk
+          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          token: ${{ secrets.NETDOC_SDK_REPO_TOKEN }}
+      - name: Checkout (CLI)
+        uses: actions/checkout@v6
+        with:
+          path: netdoc-cli
+      - name: Install Poetry
+        run: pipx install poetry
+      - name: Display Poetry version
+        run: poetry --version
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+          cache-dependency-path: |
+            netdoc/poetry.lock
+            netdoc-sdk/poetry.lock
+            netdoc-cli/poetry.lock
+      - name: Configure Poetry
+        run: poetry config virtualenvs.in-project true
+      - name: make install
+        run: make install
+        working-directory: netdoc-cli
+      - name: make integration-test
+        run: make integration-test
+        working-directory: netdoc-cli
+  snyk:
+    needs: integration-test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout (CLI)
+        uses: actions/checkout@v6
+      - name: Run Snyk
+        uses: snyk/actions/python@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high --all-projects
