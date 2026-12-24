@@ -6,8 +6,10 @@ HTTP, authentication, retries and error mapping are handled by netdoc-sdk.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 import click
 import httpx2 as httpx
