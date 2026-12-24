@@ -2,7 +2,6 @@
 
 # Commands
 
-
 ## arp-entries
 
 - `netdoc arp-entries get <id>` - Get ARP entry details

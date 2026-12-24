@@ -241,7 +241,7 @@ def render_operations(operations: list[dict[str, Any]]) -> str:
 
 
 def render_reference(operations: list[dict[str, Any]]) -> str:
-    lines = ['<!-- GENERATED FILE - run: python update_data.py -->', '', '# Commands', '']
+    lines = ['<!-- GENERATED FILE - run: python update_data.py -->', '', '# Commands']
     resource = None
     for op in operations:
         if op['resource'] != resource:

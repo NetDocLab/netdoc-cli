@@ -8,9 +8,6 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
 import click
 import httpx2 as httpx
 import pydantic
@@ -23,6 +20,9 @@ from netdoc_sdk import (
 )
 from netdoc_sdk import ConnectionError as NetDocConnectionError
 from netdoc_sdk.client import NetDocSyncClient
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # Process exit codes
 EXIT_ERROR = 1

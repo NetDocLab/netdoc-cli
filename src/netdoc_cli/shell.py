@@ -14,6 +14,7 @@ import os
 import re
 import shlex
 import time
+from typing import override
 
 import click
 from click.shell_completion import ShellComplete
@@ -62,6 +63,7 @@ class NetDocCompleter(Completer):
             if name.lower().startswith(prefix):
                 yield Completion(shlex.quote(name), start_position=-len(typed), display=name)
 
+    @override
     def get_completions(self, document, complete_event):
         text = document.text_before_cursor
         if match := _USE_TENANT.match(text):
