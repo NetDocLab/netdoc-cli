@@ -11,13 +11,15 @@ Built-ins:
 from __future__ import annotations
 
 import os
+import re
 import shlex
+import time
 
 import click
 from click.shell_completion import ShellComplete
 from prompt_toolkit import PromptSession
 from prompt_toolkit.application import run_in_terminal
-from prompt_toolkit.completion import Completer, Completion
+from prompt_toolkit.completion import Completer, Completion, ThreadedCompleter
 from prompt_toolkit.filters import Condition
 from prompt_toolkit.history import FileHistory
 from prompt_toolkit.key_binding import KeyBindings
@@ -25,21 +27,59 @@ from prompt_toolkit.key_binding import KeyBindings
 from netdoc_cli import config
 from netdoc_cli.state import State
 
+# Built-ins offered together with the commands, with their description
+_BUILTINS = {'use': 'Impersonate a tenant', 'exit': 'Leave the context or the shell'}
+_USE_TENANT = re.compile(r'\s*use\s+tenant\s+')
+_TENANT_CACHE_SECONDS = 60
+
 
 class NetDocCompleter(Completer):
     """Reuse the Click completion engine used by bash, zsh and fish."""
 
-    def __init__(self, cli: click.Group, context: list[str]) -> None:
+    def __init__(self, cli: click.Group, context: list[str], state: State) -> None:
         self.engine = ShellComplete(cli, {}, 'netdoc', '_NETDOC_COMPLETE')
         self.context = context
+        self.state = state
+        self._tenants: list[str] = []
+        self._tenants_key: tuple | None = None
+        self._tenants_time = 0.0
+
+    def _tenant_names(self) -> list[str]:
+        key = (self.state.url, self.state.token)
+        expired = time.monotonic() - self._tenants_time > _TENANT_CACHE_SECONDS
+        if key != self._tenants_key or expired:
+            try:
+                self._tenants = self.state.tenant_names()
+            except click.ClickException:  # Not a superuser, or server unreachable
+                self._tenants = []
+            self._tenants_key, self._tenants_time = key, time.monotonic()
+        return self._tenants
+
+    def _complete_tenant(self, typed: str):
+        # Names may contain spaces: match the whole rest of the line
+        prefix = typed.lstrip('\'"').lower()
+        for name in self._tenant_names():
+            if name.lower().startswith(prefix):
+                yield Completion(shlex.quote(name), start_position=-len(typed), display=name)
 
     def get_completions(self, document, complete_event):
         text = document.text_before_cursor
+        if match := _USE_TENANT.match(text):
+            yield from self._complete_tenant(text[match.end() :])
+            return
         try:
             args = shlex.split(text)
         except ValueError:  # Unclosed quote while typing
             return
         incomplete = args.pop() if args and not text[-1:].isspace() else ''
+        if args == ['use']:
+            if 'tenant'.startswith(incomplete):
+                yield Completion('tenant', start_position=-len(incomplete))
+            return
+        if not args:
+            for word, meta in _BUILTINS.items():
+                if word.startswith(incomplete):
+                    yield Completion(word, start_position=-len(incomplete), display_meta=meta)
         for item in self.engine.get_completions(self.context + args, incomplete):
             yield Completion(item.value, start_position=-len(incomplete), display_meta=item.help)
 
@@ -133,7 +173,8 @@ def run_shell(cli: click.Group, state: State) -> None:
     os.makedirs(config.config_dir(), mode=0o700, exist_ok=True)
     session: PromptSession = PromptSession(
         history=FileHistory(str(config.config_dir() / 'history')),
-        completer=NetDocCompleter(cli, context),
+        # Tenant names come from the API: never block typing while loading them
+        completer=ThreadedCompleter(NetDocCompleter(cli, context, state)),
         complete_while_typing=True,
         key_bindings=bindings,
     )

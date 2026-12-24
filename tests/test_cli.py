@@ -4,10 +4,11 @@ import httpx2 as httpx
 import pytest
 from click.testing import CliRunner
 from netdoc_sdk.client import NetDocSyncClient
+from prompt_toolkit.document import Document
 
 from netdoc_cli._generated_operations import OPERATIONS
 from netdoc_cli.main import cli
-from netdoc_cli.shell import execute, prompt_text
+from netdoc_cli.shell import NetDocCompleter, execute, prompt_text
 from netdoc_cli.state import State
 
 
@@ -165,6 +166,26 @@ def test_shell_impersonation_wins_over_environment(monkeypatch):
     assert state.tenant == TENANT_ID  # Unchanged after a failed switch
     execute(cli, state, context, 'use tenant')
     assert prompt_text(state, context) == 'netdoc> '
+
+
+def completions(completer, text):
+    return [item.text for item in completer.get_completions(Document(text), None)]
+
+
+def test_use_completion():
+    tenants = [{**TENANT, 'name': name} for name in ('acme', 'Big Corp')]
+    state = make_state(lambda _: httpx.Response(200, json=page(tenants)))
+    completer = NetDocCompleter(cli, [], state)
+    assert 'use' in completions(completer, 'us')
+    assert completions(completer, 'use ') == ['tenant']
+    assert completions(completer, 'use tenant a') == ['acme']
+    assert completions(completer, 'use tenant ') == ["'Big Corp'", 'acme']
+    assert completions(completer, "use tenant 'big c") == ["'Big Corp'"]
+
+
+def test_use_completion_for_non_superusers():
+    state = make_state(lambda _: httpx.Response(403, json={'detail': 'no'}))
+    assert completions(NetDocCompleter(cli, [], state), 'use tenant ') == []
 
 
 def test_outdated_response_is_reported():

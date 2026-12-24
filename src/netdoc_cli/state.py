@@ -55,6 +55,12 @@ class State:
             raise ApiError(f'Tenant is not active: {value}')
         self.tenant, self.tenant_name = str(tenant['id']), tenant['name']
 
+    def tenant_names(self) -> list[str]:
+        """Names of the active tenants (superusers only), used for completion."""
+        with self._client(None) as client:
+            tenants = client.get_all('tenants_list')['results']
+        return sorted(item['name'] for item in tenants if item.get('is_active') is not False)
+
     def clear_tenant(self) -> None:
         self.tenant = self.tenant_name = None
 
