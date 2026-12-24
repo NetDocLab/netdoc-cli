@@ -13,7 +13,7 @@ from netdoc_cli.columns import COLUMNS
 from netdoc_cli.output import render, use_color
 from netdoc_cli.state import State
 
-_TYPES = {'integer': click.INT, 'number': click.FLOAT}
+_TYPES: dict[str, click.ParamType] = {'integer': click.INT, 'number': click.FLOAT}
 
 
 def _option(field: dict[str, Any], dest: str, *, required: bool) -> click.Option:
@@ -24,7 +24,9 @@ def _option(field: dict[str, Any], dest: str, *, required: bool) -> click.Option
         )
     if field['type'] == 'boolean':
         return click.Option([f'{flag}/--no-{flag[2:]}', dest], default=None)
-    kind = click.Choice([str(v) for v in field['enum']]) if field.get('enum') else None
+    kind: click.ParamType | None = None
+    if field.get('enum'):
+        kind = click.Choice([str(v) for v in field['enum']])
     # Nullable fields are parsed later, so that the literal "null" is accepted
     if kind is None and not field.get('nullable'):
         kind = _TYPES.get(field['type'])
@@ -90,15 +92,15 @@ def _build_body(op: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run(op: dict[str, Any], values: dict[str, Any]) -> None:
-    state = click.get_current_context().find_object(State)
+    state = click.get_current_context().ensure_object(State)
     path = op['path']
     args = []
     for index, field in enumerate(op['path_params']):
-        value = str(values[f'a{index}'])
-        if value in ('', '.', '..'):
+        identifier = str(values[f'a{index}'])
+        if identifier in ('', '.', '..'):
             raise click.BadParameter('invalid identifier', param_hint=field['name'])
         # The SDK puts identifiers in the URL as they are: encode them here
-        args.append(quote(value, safe=''))
+        args.append(quote(identifier, safe=''))
         path = path.replace(f'{{{field["name"]}}}', args[-1])
 
     params = {}
@@ -168,9 +170,11 @@ def build_command(op: dict[str, Any]) -> click.Command:
 
 
 def register(root: click.Group) -> None:
-    for op in OPERATIONS:
+    # The generated literal is too heterogeneous for mypy to infer a useful type
+    operations: list[dict[str, Any]] = OPERATIONS
+    for op in operations:
         group = root.commands.get(op['resource'])
-        if group is None:
+        if not isinstance(group, click.Group):
             group = click.Group(op['resource'], help=f'Manage {op["resource"]}')
             root.add_command(group)
         group.add_command(build_command(op))

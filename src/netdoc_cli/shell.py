@@ -88,7 +88,8 @@ class NetDocCompleter(Completer):
 
 def show_help(cli: click.Group, args: list[str]) -> None:
     """Print the help of the deepest command matched by args."""
-    command, ctx = cli, click.Context(cli, info_name='netdoc')
+    command: click.Command = cli
+    ctx = click.Context(cli, info_name='netdoc')
     for arg in args:
         child = command.commands.get(arg) if isinstance(command, click.Group) else None
         if child is None:

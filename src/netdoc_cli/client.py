@@ -45,7 +45,8 @@ class ApiError(click.ClickException):
 
     def __init__(self, message: str, exit_code: int = EXIT_ERROR) -> None:
         super().__init__(message)
-        self.exit_code = exit_code
+        # Recent Click versions declare exit_code as a ClassVar: set it on the instance dict
+        vars(self)['exit_code'] = exit_code
 
 
 def _call[T](function: Callable[[], T]) -> T:
