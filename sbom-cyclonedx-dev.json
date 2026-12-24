@@ -23362,7 +23362,7 @@
       "name": "netdoc-cli",
       "type": "application"
     },
-    "timestamp": "2026-12-24T13:21:03.841682+00:00",
+    "timestamp": "2026-12-24T13:36:20.295523+00:00",
     "tools": {
       "components": [
         {
@@ -23466,7 +23466,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:92510aea-48f1-4c33-8893-db54a8adca14",
+  "serialNumber": "urn:uuid:42d42702-a32f-48c7-976a-211442a93961",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",

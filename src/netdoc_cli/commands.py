@@ -18,7 +18,7 @@ _TYPES = {'integer': click.INT, 'number': click.FLOAT}
 
 def _option(field: dict[str, Any], dest: str, *, required: bool) -> click.Option:
     flag = '--' + '-'.join(part for part in field['name'].lower().split('_') if part)
-    if field.get('secret'):
+    if field.get('hidden_input'):
         return click.Option(
             [f'--ask-{flag[2:]}', dest], is_flag=True, help=f'Prompt for {field["name"]}'
         )
@@ -74,7 +74,7 @@ def _build_body(op: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
     for index, field in enumerate(op['body_fields']):
         value = values.get(f'b{index}')
         name = field['name']
-        if field.get('secret'):
+        if field.get('hidden_input'):
             missing = field.get('required') and name not in body
             if value or missing:
                 body[name] = click.prompt(name, hide_input=True, err=True)

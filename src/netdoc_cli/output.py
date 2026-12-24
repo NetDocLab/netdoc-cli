@@ -29,7 +29,7 @@ def _cell(value: Any, width: int | None = MAX_CELL) -> str:
         return '-'
     if isinstance(value, bool):
         return 'yes' if value else 'no'
-    if isinstance(value, (dict, list)):
+    if isinstance(value, dict | list):
         value = json.dumps(value, ensure_ascii=False)
     text = _CONTROL_CHARS.sub(' ', str(value))
     if width and len(text) > width:
@@ -44,7 +44,7 @@ def _table(rows: list[Any], columns: list[str] | None) -> str:
         return tabulate([[_cell(row)] for row in rows], tablefmt='simple', disable_numparse=True)
     if not columns:
         # Prefer scalar fields, nested structures are unreadable in a table
-        columns = [key for key, value in rows[0].items() if not isinstance(value, (dict, list))][
+        columns = [key for key, value in rows[0].items() if not isinstance(value, dict | list)][
             :MAX_COLUMNS
         ]
     return tabulate(

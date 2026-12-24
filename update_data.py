@@ -86,7 +86,7 @@ class Spec:
         if resolved.get('nullable'):
             field['nullable'] = True
         if name in SECRET_FIELDS:
-            field['secret'] = True
+            field['hidden_input'] = True
         return field
 
     def is_paginated(self, operation: dict[str, Any]) -> bool:

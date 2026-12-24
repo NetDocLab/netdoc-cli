@@ -517,8 +517,8 @@ OPERATIONS = [
             {'name': 'label', 'type': 'string', 'required': True},
             {'name': 'description', 'type': 'string'},
             {'name': 'username', 'type': 'string', 'nullable': True},
-            {'name': 'password', 'type': 'string', 'secret': True},
-            {'name': 'secret', 'type': 'string', 'secret': True},
+            {'name': 'password', 'type': 'string', 'hidden_input': True},
+            {'name': 'secret', 'type': 'string', 'hidden_input': True},
             {'name': 'verify_cert', 'type': 'boolean'},
         ],
         'sdk_method': 'credentials_add',
@@ -588,8 +588,8 @@ OPERATIONS = [
             {'name': 'label', 'type': 'string'},
             {'name': 'description', 'type': 'string'},
             {'name': 'username', 'type': 'string', 'nullable': True},
-            {'name': 'password', 'type': 'string', 'secret': True},
-            {'name': 'secret', 'type': 'string', 'secret': True},
+            {'name': 'password', 'type': 'string', 'hidden_input': True},
+            {'name': 'secret', 'type': 'string', 'hidden_input': True},
             {'name': 'verify_cert', 'type': 'boolean'},
         ],
         'sdk_method': 'credentials_update',
@@ -1997,7 +1997,7 @@ OPERATIONS = [
         'query_params': [],
         'body_fields': [
             {'name': 'username', 'type': 'string', 'required': True},
-            {'name': 'password', 'type': 'string', 'required': True, 'secret': True},
+            {'name': 'password', 'type': 'string', 'required': True, 'hidden_input': True},
             {'name': 'is_active', 'type': 'boolean'},
             {
                 'name': 'role',
@@ -2034,7 +2034,7 @@ OPERATIONS = [
         'body_fields': [
             {'name': 'first_name', 'type': 'string'},
             {'name': 'last_name', 'type': 'string'},
-            {'name': 'password', 'type': 'string', 'secret': True},
+            {'name': 'password', 'type': 'string', 'hidden_input': True},
         ],
         'sdk_method': 'users_current_update',
     },
@@ -2113,7 +2113,7 @@ OPERATIONS = [
         'query_params': [],
         'body_fields': [
             {'name': 'username', 'type': 'string'},
-            {'name': 'password', 'type': 'string', 'secret': True},
+            {'name': 'password', 'type': 'string', 'hidden_input': True},
             {'name': 'is_active', 'type': 'boolean'},
             {
                 'name': 'role',
