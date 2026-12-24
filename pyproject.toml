@@ -1,49 +1,238 @@
 [project]
 name = "netdoc-cli"
 description = "Network Documentation Platform - CLI"
-version = "0.1.0"
+version = "0.1.1"
 authors = [
     {name = "Andrea Cavazzini", email = "cavazzini.andrea@gmail.com"},
     {name = "Andrea Dainese", email = "andrea.dainese@gmail.com"},
 ]
-readme = "README.md"
-license = "GPL-3.0-or-later"
-requires-python = ">=3.12,<3.14"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
 dependencies = [
     "click>=8.3,<9",
     "httpx2>=2.12",
+    "netdoc-sdk (>=0.8.2,<0.9.0)",
     "netdoc-sdk>=0.8.2",
     "prompt-toolkit>=3.0.52,<4",
     "pygments>=2.19",
     "tabulate>=0.9",
 ]
+license = "GPL-3.0-or-later"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
 
-[project.scripts]
-netdoc = "netdoc_cli.main:main"
 
-[dependency-groups]
-dev = [
-    "pytest>=8",
-    "pyyaml>=6",
-    "ruff>=0.9",
-]
+[project.urls]
+homepage = "https://github.com/NetDocLab/netdoc-cli"
+documentation = "https://github.com/NetDocLab/netdoc-cli/wiki"
+repository = "https://github.com/NetDocLab/netdoc-cli/releases"
+issues = "https://github.com/NetDocLab/netdoc-cli/issues"
+
+
+# ---------------------------------------------------------------------------
+# Build system
+# ---------------------------------------------------------------------------
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+
+[project.scripts]
+netdoc = "netdoc_cli.main:main"
+
+
+# ---------------------------------------------------------------------------
+# Poetry
+# ---------------------------------------------------------------------------
+
+[tool.poetry]
+name = "netdoc-cli"
+packages = [
+    {include = "netdoc_cli", from = "src"}
+]
+
+
+[tool.poetry.group.dev.dependencies]
+# Testing (unit tests)
+factory-boy = ">=3.3"
+faker = ">=20.0"
+hypothesis = ">=6.90"
+pre-commit = "^4.5.1"
+pytest = ">=7.4"
+pytest-asyncio = "^1.3.0"
+pytest-cov = ">=4.1"
+pytest-env = "^1.6.0"
+
+# Testing (integration tests)
+cryptography = ">=50.0.0,<51.0.0"
+djangorestframework = ">=3.14,<4.0"
+netdoc = {path = "../netdoc", develop = true}
+netdoc-sdk = {path = "../netdoc-sdk", develop = true}
+psycopg = {extras = ["binary", "pool"], version = "^3.3.4"}
+pydantic = {extras = ["email"], version = "^2.13.4"}
+pytest-django = "^4.12.0"
+
+# Code quality
+cyclonedx-bom = "^7.3.0"
+mypy = ">=1.7"
+ruff = ">=0.1"
+
+# Development tools
+ipython = ">=8.18"
+watchdog = ">=3.0"
+
+# Documentation
+mkdocs = ">=1.5"
+mkdocs-material = ">=9.5"
+mkdocstrings = {version = ">=0.24", extras = ["python"]}
+
+
+# ---------------------------------------------------------------------------
+# Bandit — security linter
+# ---------------------------------------------------------------------------
+
+[tool.bandit]
+# B101: assert used — expected in tests (already excluded above, belt-and-suspenders)
+# B404: import subprocess — common and not inherently unsafe in an SDK
+# B603: subprocess without shell=True — safe, explicit args list
+skip = ["B101", "B404", "B603"]
+
+# Minimum severity and confidence to report (LOW / MEDIUM / HIGH)
+# MEDIUM/MEDIUM avoids noise from low-confidence findings
+severity = "MEDIUM"
+confidence = "MEDIUM"
+
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = ["netdoc_cli"]
+omit = [
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
+
+
+# ---------------------------------------------------------------------------
+# mypy
+# ---------------------------------------------------------------------------
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+ignore_missing_imports = true
+warn_redundant_casts = true
+warn_unused_configs = true
+warn_unused_ignores = true
+# Strict extras — enable incrementally as the codebase matures:
+# strict = true
+
+
+# ---------------------------------------------------------------------------
+# pyright — kept off as mypy is the primary type checker
+# ---------------------------------------------------------------------------
+
+[tool.pyright]
+typeCheckingMode = "off"
+
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+
 [tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "netdoc.settings.test"
+env = ["DJANGO_ENV=test"]
+env_files = [".env"]
+minversion = "7.0"
+addopts = "-v -ra --strict-markers --strict-config --cov=netdoc_cli --cov-report=term-missing"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+python_classes = ["Test*"]
+python_files = ["test_*.py", "*_test.py"]
+python_functions = ["test_*"]
+pythonpath = ["src"]
 testpaths = ["tests"]
-pythonpath = ["src", "."]
+asyncio_mode = "auto"
+
+
+# ---------------------------------------------------------------------------
+# ruff
+# ---------------------------------------------------------------------------
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["src/netdoc_cli/_generated_operations.py"]
+exclude = [
+    "__pycache__",
+    ".git",
+    ".venv",
+    ".vscode",
+    "build",
+    "dist",
+    "env",
+    "migrations",
+    "scripts",
+    "venv",
+]
+
 
 [tool.ruff.format]
 quote-style = "single"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+
 
 [tool.ruff.lint]
-select = ["B", "C4", "E", "F", "I", "SIM", "UP", "W", "RUF"]
-ignore = ["E501"]
+select = [
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "E",    # pycodestyle errors
+    "F",    # Pyflakes
+    "I",    # isort
+    "SIM",  # flake8-simplify
+    "UP",   # pyupgrade
+    "W",    # pycodestyle warnings
+    "ARG",  # flake8-unused-arguments
+    "TCH",  # flake8-type-checking (moves TYPE_CHECKING imports correctly)
+    "RUF",  # ruff-specific rules
+]
+ignore = [
+    "B008",  # do not perform function calls in argument defaults
+    "C901",  # too complex — address gradually
+    "E501",  # line too long — handled by ruff format
+    "ARG001", # unused function argument — common in abstract/protocol methods
+]
+
+
+[tool.ruff.lint.isort]
+known-first-party = ["netdoc_cli"]
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "ARG001", "ARG002"]
+"tests/factories.py" = ["F401"]
