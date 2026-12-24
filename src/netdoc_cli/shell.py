@@ -1,0 +1,136 @@
+"""Interactive shell built on prompt_toolkit.
+
+Built-ins:
+    <group>          enter a context (e.g. "devices")
+    ..  / exit       leave the context ("exit" at top level quits)
+    use tenant <id>  set the tenant for the session
+    ?                show the help of the current line
+"""
+
+from __future__ import annotations
+
+import os
+import shlex
+
+import click
+from click.shell_completion import ShellComplete
+from prompt_toolkit import PromptSession
+from prompt_toolkit.application import run_in_terminal
+from prompt_toolkit.completion import Completer, Completion
+from prompt_toolkit.filters import Condition
+from prompt_toolkit.history import FileHistory
+from prompt_toolkit.key_binding import KeyBindings
+
+from netdoc_cli import config
+from netdoc_cli.state import State
+
+_BUILTINS = ('exit', 'quit', 'use', '..')
+
+
+class NetDocCompleter(Completer):
+    """Reuse the Click completion engine used by bash, zsh and fish."""
+
+    def __init__(self, cli: click.Group, context: list[str]) -> None:
+        self.engine = ShellComplete(cli, {}, 'netdoc', '_NETDOC_COMPLETE')
+        self.context = context
+
+    def get_completions(self, document, complete_event):
+        text = document.text_before_cursor
+        try:
+            args = shlex.split(text)
+        except ValueError:  # Unclosed quote while typing
+            return
+        incomplete = args.pop() if args and not text[-1:].isspace() else ''
+        for item in self.engine.get_completions(self.context + args, incomplete):
+            yield Completion(item.value, start_position=-len(incomplete), display_meta=item.help)
+
+
+def show_help(cli: click.Group, args: list[str]) -> None:
+    """Print the help of the deepest command matched by args."""
+    command, ctx = cli, click.Context(cli, info_name='netdoc')
+    for arg in args:
+        child = command.commands.get(arg) if isinstance(command, click.Group) else None
+        if child is None:
+            break
+        command, ctx = child, click.Context(child, info_name=arg, parent=ctx)
+    click.echo(command.get_help(ctx))
+
+
+def execute(cli: click.Group, state: State, context: list[str], line: str) -> bool:
+    """Run one line of input. Return False when the shell must terminate."""
+    try:
+        args = shlex.split(line)
+    except ValueError as exc:
+        click.echo(f'Error: {exc}', err=True)
+        return True
+    if not args:
+        return True
+
+    if args[0] in ('exit', 'quit', '..'):
+        if context:
+            context.pop()
+            return True
+        return args[0] == '..'
+    if args[:2] == ['use', 'tenant'] and len(args) == 3:
+        state.tenant = args[2]
+        return True
+    if args[-1] == '?':
+        show_help(cli, context + args[:-1])
+        return True
+    group = cli.commands.get(args[0])
+    if not context and len(args) == 1 and isinstance(group, click.Group):
+        context.append(args[0])
+        return True
+
+    try:
+        # A copy of the state keeps per-command global options local to this line
+        cli.main(
+            args=context + args,
+            prog_name='netdoc',
+            obj=State(**vars(state)),
+            standalone_mode=False,
+        )
+    except click.ClickException as exc:
+        exc.show()
+    except (click.Abort, KeyboardInterrupt, EOFError):
+        click.echo('Aborted', err=True)
+    # "login" and "logout" change the saved credentials
+    if args[0] in ('login', 'logout'):
+        saved = config.load()
+        state.url = saved.get('url', state.url)
+        state.token = saved.get('token')
+    return True
+
+
+def run_shell(cli: click.Group, state: State) -> None:
+    context: list[str] = []
+    bindings = KeyBindings()
+
+    @Condition
+    def at_word_start() -> bool:
+        text = session.default_buffer.document.text_before_cursor
+        return not text or text[-1].isspace()
+
+    @bindings.add('?', filter=at_word_start)
+    def _help(event) -> None:
+        args = event.current_buffer.text.split()
+        run_in_terminal(lambda: show_help(cli, context + args))
+
+    os.makedirs(config.config_dir(), mode=0o700, exist_ok=True)
+    session: PromptSession = PromptSession(
+        history=FileHistory(str(config.config_dir() / 'history')),
+        completer=NetDocCompleter(cli, context),
+        complete_while_typing=True,
+        key_bindings=bindings,
+    )
+    click.echo('NetDoc shell. TAB completes, ? shows help, Ctrl-D quits.')
+    while True:
+        prompt = f'netdoc({" ".join(context)})> ' if context else 'netdoc> '
+        try:
+            line = session.prompt(prompt)
+        except KeyboardInterrupt:
+            continue
+        except EOFError:
+            break
+        if not execute(cli, state, context, line):
+            break

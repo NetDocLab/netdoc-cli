@@ -1,0 +1,111 @@
+"""Thin adapter over the NetDoc SDK: CLI error reporting and pagination.
+
+HTTP, authentication, retries and error mapping are handled by netdoc-sdk.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+import click
+import httpx2 as httpx
+import pydantic
+from netdoc_sdk import (
+    AuthenticationError,
+    NetDocError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
+from netdoc_sdk import ConnectionError as NetDocConnectionError
+from netdoc_sdk.client import NetDocSyncClient
+
+# Process exit codes
+EXIT_ERROR = 1
+EXIT_AUTH = 3
+EXIT_NOT_FOUND = 4
+EXIT_VALIDATION = 5
+EXIT_CONNECTION = 6
+
+_EXIT_BY_ERROR = {
+    AuthenticationError: EXIT_AUTH,
+    PermissionDeniedError: EXIT_AUTH,
+    NotFoundError: EXIT_NOT_FOUND,
+    ValidationError: EXIT_VALIDATION,
+    NetDocConnectionError: EXIT_CONNECTION,
+}
+
+
+class ApiError(click.ClickException):
+    """Error reported to the user, both in one-shot and interactive mode."""
+
+    def __init__(self, message: str, exit_code: int = EXIT_ERROR) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+def _call[T](function: Callable[[], T]) -> T:
+    """Run an SDK call, turning its exceptions into CLI errors."""
+    try:
+        return function()
+    except NetDocError as exc:
+        message = str(exc)
+        if exc.status_code:
+            message = f'HTTP {exc.status_code}: {message}'
+        if isinstance(exc.body, dict) and set(exc.body) != {'detail'}:
+            message += f' {json.dumps(exc.body, ensure_ascii=False)}'
+        raise ApiError(message, _EXIT_BY_ERROR.get(type(exc), EXIT_ERROR)) from exc
+    except httpx.HTTPError as exc:
+        raise ApiError(f'Connection failed: {exc}', EXIT_CONNECTION) from exc
+    except pydantic.ValidationError as exc:
+        raise ApiError(f'Unexpected response, netdoc-sdk may be outdated:\n{exc}') from exc
+    except ValueError as exc:
+        raise ApiError('The server did not return valid JSON: check the URL') from exc
+
+
+def login(base_url: str, username: str, password: str, **kwargs: Any) -> str:
+    """Return an API token for the given credentials."""
+    client = _call(
+        lambda: NetDocSyncClient.from_credentials(base_url, username, password, **kwargs)
+    )
+    return client.token
+
+
+def _to_plain(result: Any) -> Any:
+    """Turn SDK models into JSON data, keeping only what the server sent."""
+    if isinstance(result, pydantic.BaseModel):
+        return result.model_dump(mode='json', by_alias=True, exclude_unset=True)
+    if isinstance(result, list):
+        return [_to_plain(item) for item in result]
+    return result
+
+
+class Client:
+    def __init__(self, base_url: str, token: str | None = None, **kwargs: Any) -> None:
+        self._sdk = NetDocSyncClient(base_url, token, **kwargs)
+
+    def __enter__(self) -> Client:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._sdk.close()
+
+    def call(self, method: str, *args: str, **kwargs: Any) -> Any:
+        """Call a typed SDK method by name."""
+        function = getattr(self._sdk, method, None)
+        if function is None:
+            raise ApiError(f'netdoc-sdk has no method "{method}": update the SDK')
+        return _to_plain(_call(lambda: function(*args, **kwargs)))
+
+    def get_all(self, method: str, *args: str, **params: Any) -> dict[str, Any]:
+        """Collect every page. The `next` URL is not followed, only the page number."""
+        results: list[Any] = []
+        page = 1
+        while True:
+            data = self.call(method, *args, **{**params, 'page': page})
+            results += data['results']
+            if not data.get('next'):
+                return {**data, 'next': None, 'previous': None, 'results': results}
+            page += 1
