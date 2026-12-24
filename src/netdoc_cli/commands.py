@@ -111,10 +111,12 @@ def _run(op: dict[str, Any], values: dict[str, Any]) -> None:
     if op['body_fields']:
         kwargs['data'] = _build_body(op, values)
 
-    if op['method'] == 'DELETE' and not values['yes']:
-        click.confirm(f'Delete {path}?', abort=True, err=True)
-
     with state.client() as client:
+        if op['method'] == 'DELETE' and not values['yes']:
+            tenant = state.tenant_name or state.tenant
+            target = f'{path} on tenant {tenant}' if tenant else path
+            click.confirm(f'Delete {target}?', abort=True, err=True)
+
         if values.get('all_pages'):
             data = client.get_all(op['sdk_method'], *args, **params)
         else:

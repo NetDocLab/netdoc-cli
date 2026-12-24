@@ -7,7 +7,7 @@ from netdoc_sdk.client import NetDocSyncClient
 
 from netdoc_cli._generated_operations import OPERATIONS
 from netdoc_cli.main import cli
-from netdoc_cli.shell import execute
+from netdoc_cli.shell import execute, prompt_text
 from netdoc_cli.state import State
 
 
@@ -122,6 +122,49 @@ def test_login_saves_the_token(tmp_path):
 def test_empty_response():
     result = invoke(['sites', 'delete', '1', '--yes'], lambda _: httpx.Response(204))
     assert result.exit_code == 0, result.output
+
+
+TENANT_ID = '6f9619ff-8b86-4d01-b42d-00cf4fc964ff'
+TENANT = {
+    'id': TENANT_ID,
+    'name': 'acme',
+    'is_active': True,
+    'log_retention_days': 30,
+    'max_snapshots': 10,
+    'snapshot_retention_days': 30,
+    **STAMPS,
+}
+
+
+def tenant_api(request):
+    if request.url.path == '/api/v1/tenants/':
+        assert 'X-Tenant-ID' not in request.headers
+        wanted = request.url.params['name']
+        return httpx.Response(200, json=page([TENANT] if wanted == 'acme' else []))
+    assert request.headers['X-Tenant-ID'] == TENANT_ID
+    return httpx.Response(200, json=page([]))
+
+
+def test_tenant_by_name():
+    result = invoke(['--tenant', 'acme', 'sites', 'list'], tenant_api)
+    assert result.exit_code == 0, result.output
+
+
+def test_unknown_tenant_stops_the_command():
+    result = invoke(['--tenant', 'nope', 'sites', 'list'], tenant_api)
+    assert result.exit_code == 4
+
+
+def test_shell_impersonation_wins_over_environment(monkeypatch):
+    monkeypatch.setenv('NETDOC_TENANT', 'other')
+    state, context = make_state(tenant_api), []
+    execute(cli, state, context, 'use tenant acme')
+    assert prompt_text(state, context) == 'netdoc[acme]> '
+    execute(cli, state, context, 'sites list')  # The handler checks the header
+    execute(cli, state, context, 'use tenant nope')
+    assert state.tenant == TENANT_ID  # Unchanged after a failed switch
+    execute(cli, state, context, 'use tenant')
+    assert prompt_text(state, context) == 'netdoc> '
 
 
 def test_outdated_response_is_reported():

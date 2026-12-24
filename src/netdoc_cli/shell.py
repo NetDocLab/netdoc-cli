@@ -3,7 +3,8 @@
 Built-ins:
     <group>          enter a context (e.g. "devices")
     ..  / exit       leave the context ("exit" at top level quits)
-    use tenant <id>  set the tenant for the session
+    use tenant <name|id>  impersonate a tenant (superusers)
+    use tenant       stop impersonating
     ?                show the help of the current line
 """
 
@@ -23,8 +24,6 @@ from prompt_toolkit.key_binding import KeyBindings
 
 from netdoc_cli import config
 from netdoc_cli.state import State
-
-_BUILTINS = ('exit', 'quit', 'use', '..')
 
 
 class NetDocCompleter(Completer):
@@ -71,8 +70,14 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
             context.pop()
             return True
         return args[0] == '..'
-    if args[:2] == ['use', 'tenant'] and len(args) == 3:
-        state.tenant = args[2]
+    if args[:2] == ['use', 'tenant'] and len(args) <= 3:
+        if len(args) == 2:
+            state.clear_tenant()
+            return True
+        try:
+            state.select_tenant(args[2])
+        except click.ClickException as exc:
+            exc.show()
         return True
     if args[-1] == '?':
         show_help(cli, context + args[:-1])
@@ -99,7 +104,16 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
         saved = config.load()
         state.url = saved.get('url', state.url)
         state.token = saved.get('token')
+        state.clear_tenant()  # The new user may not be a superuser
     return True
+
+
+def prompt_text(state: State, context: list[str]) -> str:
+    tenant = state.tenant_name or state.tenant
+    text = f'netdoc[{tenant}]' if tenant else 'netdoc'
+    if context:
+        text += f'({" ".join(context)})'
+    return f'{text}> '
 
 
 def run_shell(cli: click.Group, state: State) -> None:
@@ -124,10 +138,15 @@ def run_shell(cli: click.Group, state: State) -> None:
         key_bindings=bindings,
     )
     click.echo('NetDoc shell. TAB completes, ? shows help, Ctrl-D quits.')
-    while True:
-        prompt = f'netdoc({" ".join(context)})> ' if context else 'netdoc> '
+    if state.tenant:
         try:
-            line = session.prompt(prompt)
+            state.select_tenant(state.tenant)
+        except click.ClickException as exc:
+            exc.show()
+            state.clear_tenant()
+    while True:
+        try:
+            line = session.prompt(prompt_text(state, context))
         except KeyboardInterrupt:
             continue
         except EOFError:

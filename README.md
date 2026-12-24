@@ -27,7 +27,19 @@ netdoc credentials create --label lab --username admin --ask-password
 Environment variables: `NETDOC_URL`, `NETDOC_TOKEN`, `NETDOC_TENANT`, `NO_COLOR`.
 
 In the shell: type a group name to enter it, `..` to leave, `?` for help,
-`use tenant <id>` to switch tenant.
+`use tenant <name>` to switch tenant.
+
+## Tenant impersonation (superusers)
+
+```bash
+netdoc --tenant acme devices list       # one command
+NETDOC_TENANT=acme netdoc               # whole shell session
+netdoc> use tenant acme                 # inside the shell
+netdoc[acme]> tenants current           # check where you are
+netdoc[acme]> use tenant                # stop
+```
+
+The tenant is never saved on disk.
 
 ## Shell completion
 
