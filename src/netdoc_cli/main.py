@@ -8,6 +8,7 @@ import click
 
 from netdoc_cli import __version__, client, config
 from netdoc_cli.commands import register
+from netdoc_cli.importer import import_snapshot
 from netdoc_cli.state import State
 
 
@@ -82,6 +83,7 @@ def logout(state: State) -> None:
     state.token = None
 
 
+cli.add_command(import_snapshot)
 register(cli)
 
 
