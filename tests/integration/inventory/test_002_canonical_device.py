@@ -1,0 +1,18 @@
+def test_canonical_device_lifecycle(admin):
+    site = admin.run('sites', 'create', '--name', 'test-site')
+    device = admin.run(
+        'canonical-devices',
+        'create',
+        '--label',
+        'r1',
+        '--identifiers',
+        '{"hostname": "r1"}',
+        '--site',
+        site['id'],
+    )
+    assert admin.run('canonical-devices', 'list')['count'] == 1
+    admin.run('canonical-devices', 'get', device['id'])
+    updated = admin.run('canonical-devices', 'update', device['id'], '--label', 'r2')
+    assert updated['label'] == 'r2'
+    admin.run('canonical-devices', 'delete', device['id'], '--yes')
+    assert admin.run('canonical-devices', 'list')['count'] == 0

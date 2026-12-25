@@ -1,0 +1,117 @@
+"""Fixtures for the integration tests: a live NetDoc backend and real database.
+
+The CLI runs in process and talks HTTP to the pytest-django live server, so the
+whole chain is exercised: command line, netdoc-sdk, API and database.
+
+Requirements: the backend installed from ../netdoc, PostgreSQL and the same
+environment variables used by the netdoc-sdk CI. Run with "make integration-test".
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from apps.core.models import Tenant
+from click.testing import CliRunner
+from django.contrib.auth import get_user_model
+from netdoc_sdk.client import NetDocSyncClient
+from rest_framework.authtoken.models import Token
+
+from netdoc_cli.main import cli
+
+PASSWORD = '986629a7ca89202a3ef2ae1dd9d5fb37'
+
+
+def pytest_collection_modifyitems(items):
+    """The backend writes its application log on a second database ("logs")."""
+    here = Path(__file__).parent
+    for item in items:
+        if here in item.path.parents:
+            item.add_marker(pytest.mark.django_db(transaction=True, databases='__all__'))
+
+
+@pytest.fixture(autouse=True)
+def _isolated_cli(tmp_path, monkeypatch):
+    """Never read or write the configuration of whoever runs the tests."""
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path))
+    for name in ('NETDOC_URL', 'NETDOC_TOKEN', 'NETDOC_TENANT'):
+        monkeypatch.delenv(name, raising=False)
+
+
+class Netdoc:
+    """Run CLI commands against the live server as a given user."""
+
+    def __init__(self, url: str, token: str | None = None) -> None:
+        self.url = url
+        self.token = token
+
+    def invoke(self, *args: str, input: str | None = None):
+        options = ['--url', self.url]
+        if self.token:
+            options += ['--token', self.token]
+        return CliRunner().invoke(cli, [*options, *args], input=input)
+
+    def run(self, *args: str, input: str | None = None, exit_code: int = 0) -> Any:
+        """Run a command with JSON output and return the decoded data."""
+        result = self.invoke('-o', 'json', *args, input=input)
+        assert result.exit_code == exit_code, f'{args}: {result.output}{result.exception!r}'
+        if exit_code or not result.stdout.strip():
+            return None
+        # Prompts for secrets go to stderr: stdout holds only the JSON document
+        return json.loads(result.stdout)
+
+
+def _make_netdoc(live_server, username: str, **attributes: Any) -> Netdoc:
+    user = get_user_model().objects.create_user(username=username, password=PASSWORD, **attributes)
+    token, _ = Token.objects.get_or_create(user=user)
+    return Netdoc(live_server.url, token.key)
+
+
+@pytest.fixture
+def tenant(transactional_db):
+    return Tenant.objects.create(name='conftest-tenant')
+
+
+@pytest.fixture
+def superuser(transactional_db, live_server):
+    return _make_netdoc(live_server, 'conftest-superuser', is_superuser=True)
+
+
+@pytest.fixture
+def admin(live_server, tenant):
+    return _make_netdoc(
+        live_server,
+        'conftest-admin',
+        tenant=tenant,
+        role='admin',
+        email='admin@example.com',
+    )
+
+
+@pytest.fixture
+def viewer(live_server, tenant):
+    return _make_netdoc(
+        live_server,
+        'conftest-viewer',
+        tenant=tenant,
+        role='viewer',
+        email='viewer@example.com',
+    )
+
+
+@pytest.fixture
+def collector(live_server, admin) -> NetDocSyncClient:
+    """SDK client acting as a collector: the CLI has no collector commands."""
+    admin.run(
+        'users',
+        'create',
+        '--username',
+        'conftest-collector',
+        '--role',
+        'collector',
+        input=f'{PASSWORD}\n',
+    )
+    return NetDocSyncClient.from_credentials(
+        base_url=live_server.url, username='conftest-collector', password=PASSWORD
+    )
