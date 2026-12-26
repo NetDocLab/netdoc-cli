@@ -114,6 +114,8 @@ def test_secrets_stay_out_of_the_history(tmp_path):
     history.store_string('--token abc sites list')
     history.store_string('--password=abc sites list')
     history.store_string('credentials create --ask-password')
+    history.store_string('users update 1 --data \'{"password": "abc"}\'')
+    history.store_string('credentials create --data \'{"label": "l", "Secret":"abc"}\'')
     text = (tmp_path / 'history').read_text()
     assert 'abc' not in text
     assert '--ask-password' in text

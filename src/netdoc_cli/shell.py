@@ -34,6 +34,8 @@ _USE_TENANT = re.compile(r'\s*use\s+tenant\s+')
 _TENANT_CACHE_SECONDS = 60
 # Lines holding a secret are not written to the history file
 _SECRET_OPTION = re.compile(r'(^|\s)--(token|api-key|password)($|[\s=])')
+# Secrets written inside the JSON of --data
+_SECRET_KEY = re.compile(r'["\'](password|secret|token)["\']\s*:', re.IGNORECASE)
 
 
 class SafeHistory(FileHistory):
@@ -41,7 +43,7 @@ class SafeHistory(FileHistory):
 
     @override
     def store_string(self, string: str) -> None:
-        if not _SECRET_OPTION.search(string):
+        if not (_SECRET_OPTION.search(string) or _SECRET_KEY.search(string)):
             super().store_string(string)
 
 
@@ -188,8 +190,11 @@ def run_shell(cli: click.Group, state: State) -> None:
         run_in_terminal(lambda: show_help(cli, context + args))
 
     os.makedirs(config.config_dir(), mode=0o700, exist_ok=True)
+    history = config.config_dir() / 'history'
+    history.touch(mode=0o600)
+    history.chmod(0o600)  # Also fix a file created by an older version
     session: PromptSession = PromptSession(
-        history=SafeHistory(str(config.config_dir() / 'history')),
+        history=SafeHistory(str(history)),
         # Tenant names come from the API: never block typing while loading them
         completer=ThreadedCompleter(NetDocCompleter(cli, context, state)),
         complete_while_typing=True,
