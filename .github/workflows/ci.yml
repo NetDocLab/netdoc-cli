@@ -36,6 +36,8 @@ jobs:
           path: netdoc
           # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
+          # Do not leave the token in .git/config, readable by the code under test
+          persist-credentials: false
       - name: Checkout (SDK)
         uses: actions/checkout@v6
         with:
@@ -81,6 +83,8 @@ jobs:
           path: netdoc
           # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
+          # Do not leave the token in .git/config, readable by the code under test
+          persist-credentials: false
       - name: Checkout (SDK)
         uses: actions/checkout@v6
         with:
@@ -136,6 +140,8 @@ jobs:
           path: netdoc
           # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
+          # Do not leave the token in .git/config, readable by the code under test
+          persist-credentials: false
       - name: Checkout (SDK)
         uses: actions/checkout@v6
         with:
