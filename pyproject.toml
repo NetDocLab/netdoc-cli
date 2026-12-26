@@ -1,7 +1,7 @@
 [project]
 name = "netdoc-cli"
 description = "Network Documentation Platform - CLI"
-version = "0.1.1"
+version = "0.2.0"
 authors = [
     {name = "Andrea Cavazzini", email = "cavazzini.andrea@gmail.com"},
     {name = "Andrea Dainese", email = "andrea.dainese@gmail.com"},
@@ -21,6 +21,7 @@ dependencies = [
     "netdoc-sdk>=0.8.2",
     "prompt-toolkit>=3.0.52,<4",
     "pygments>=2.19",
+    "pyyaml>=6",
     "tabulate>=0.9",
 ]
 license = "GPL-3.0-or-later"

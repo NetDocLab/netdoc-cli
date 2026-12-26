@@ -1,6 +1,9 @@
 import json
 
+from click.testing import CliRunner
+
 from netdoc_cli import config
+from netdoc_cli.main import cli
 
 from ..conftest import PASSWORD, Netdoc
 
@@ -29,3 +32,31 @@ def test_login_with_wrong_password(live_server, admin):
     )
     assert result.exit_code != 0
     assert 'token' not in config.load()
+
+
+def test_api_key_and_password_from_environment_and_file(live_server, admin, tmp_path, monkeypatch):
+    anonymous = Netdoc(live_server.url)
+
+    monkeypatch.setenv('NETDOC_TOKEN', admin.token)
+    assert anonymous.run('users', 'current')['username'] == 'conftest-admin'
+    monkeypatch.delenv('NETDOC_TOKEN')
+
+    monkeypatch.setenv('NETDOC_USERNAME', 'conftest-admin')
+    monkeypatch.setenv('NETDOC_PASSWORD', PASSWORD)
+    assert anonymous.run('users', 'current')['username'] == 'conftest-admin'
+    monkeypatch.delenv('NETDOC_USERNAME')
+    monkeypatch.delenv('NETDOC_PASSWORD')
+
+    (tmp_path / 'config.yaml').write_text(
+        f'backend:\n  url: {live_server.url}\n  token: {admin.token}\n'
+    )
+    result = CliRunner().invoke(cli, ['users', 'current'])
+    assert result.exit_code == 0, result.output
+
+
+def test_login_with_api_key(live_server, admin):
+    anonymous = Netdoc(live_server.url)
+    assert anonymous.invoke('login', '--api-key', input='wrong\n').exit_code == 3
+    result = anonymous.invoke('login', '--api-key', input=f'{admin.token}\n')
+    assert result.exit_code == 0, result.output
+    assert anonymous.run('users', 'current')['username'] == 'conftest-admin'

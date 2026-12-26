@@ -5,6 +5,7 @@ HTTP, authentication, retries and error mapping are handled by netdoc-sdk.
 
 from __future__ import annotations
 
+import contextlib
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -74,6 +75,20 @@ def login(base_url: str, username: str, password: str, **kwargs: Any) -> str:
         lambda: NetDocSyncClient.from_credentials(base_url, username, password, **kwargs)
     )
     return client.token
+
+
+def check_token(base_url: str, token: str, **kwargs: Any) -> None:
+    """Fail if the server does not recognize the API key."""
+
+    def request() -> None:
+        # PermissionDenied means authenticated, but the role has no profile access
+        with (
+            NetDocSyncClient(base_url, token, **kwargs) as client,
+            contextlib.suppress(PermissionDeniedError),
+        ):
+            client.users_current_get()
+
+    _call(request)
 
 
 def _to_plain(result: Any) -> Any:

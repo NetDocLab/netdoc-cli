@@ -32,6 +32,17 @@ from netdoc_cli.state import State
 _BUILTINS = {'use': 'Impersonate a tenant', 'exit': 'Leave the context or the shell'}
 _USE_TENANT = re.compile(r'\s*use\s+tenant\s+')
 _TENANT_CACHE_SECONDS = 60
+# Lines holding a secret are not written to the history file
+_SECRET_OPTION = re.compile(r'(^|\s)--(token|api-key|password)($|[\s=])')
+
+
+class SafeHistory(FileHistory):
+    """Keep passwords and API keys out of the history file."""
+
+    @override
+    def store_string(self, string: str) -> None:
+        if not _SECRET_OPTION.search(string):
+            super().store_string(string)
 
 
 class NetDocCompleter(Completer):
@@ -46,6 +57,8 @@ class NetDocCompleter(Completer):
         self._tenants_time = 0.0
 
     def _tenant_names(self) -> list[str]:
+        if not self.state.token:  # Never ask for a password while completing
+            return []
         key = (self.state.url, self.state.token)
         expired = time.monotonic() - self._tenants_time > _TENANT_CACHE_SECONDS
         if key != self._tenants_key or expired:
@@ -147,6 +160,7 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
         saved = config.load()
         state.url = saved.get('url', state.url)
         state.token = saved.get('token')
+        state.username = state.password = state.api_key = None
         state.clear_tenant()  # The new user may not be a superuser
     return True
 
@@ -175,13 +189,20 @@ def run_shell(cli: click.Group, state: State) -> None:
 
     os.makedirs(config.config_dir(), mode=0o700, exist_ok=True)
     session: PromptSession = PromptSession(
-        history=FileHistory(str(config.config_dir() / 'history')),
+        history=SafeHistory(str(config.config_dir() / 'history')),
         # Tenant names come from the API: never block typing while loading them
         completer=ThreadedCompleter(NetDocCompleter(cli, context, state)),
         complete_while_typing=True,
         key_bindings=bindings,
     )
     click.echo('NetDoc shell. TAB completes, ? shows help, Ctrl-D quits.')
+    try:  # Once per session: every line then reuses the token
+        state.authenticate()
+    except click.ClickException as exc:
+        exc.show()
+        state.username = state.password = None
+    except click.Abort:
+        state.username = state.password = None
     if state.tenant:
         try:
             state.select_tenant(state.tenant)

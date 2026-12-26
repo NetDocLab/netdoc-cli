@@ -24,10 +24,52 @@ netdoc sites create --name HQ --city Padova
 netdoc credentials create --label lab --username admin --ask-password
 ```
 
-Environment variables: `NETDOC_URL`, `NETDOC_TOKEN`, `NETDOC_TENANT`, `NO_COLOR`.
+Other environment variables: `NETDOC_TENANT`, `NO_COLOR`.
 
 In the shell: type a group name to enter it, `..` to leave, `?` for help,
 `use tenant <name>` to switch tenant.
+
+## Authentication
+
+Use an API key, or username and password. Every setting can be given in three ways,
+in this order of priority:
+
+| Option | Environment variable | `config.yaml`, under `backend` |
+|---|---|---|
+| `--url` | `NETDOC_URL` | `url` |
+| `--token`, `--api-key` | `NETDOC_TOKEN` | `token` |
+| `--username` | `NETDOC_USERNAME` | `username` |
+| `--password` | `NETDOC_PASSWORD` | `password` |
+| `--insecure` | `NETDOC_INSECURE` | `insecure` |
+| `--timeout` | `NETDOC_TIMEOUT` | `timeout` |
+
+Without any of these, the token saved by `netdoc login` is used.
+
+The file has the netdoc-collector format, so the two tools can share it; `username`
+and `password` are read by the CLI only, and other keys are ignored. `config.yaml`
+in the current directory is read if present; use `-c` or `NETDOC_CONFIG` for another
+path.
+
+```yaml
+backend:
+  url: https://netdoc.example.com
+  insecure: false
+  timeout: 120
+  token: <api-key>
+  # or:
+  # username: admin
+  # password: <password>
+```
+
+Notes:
+
+- The credentials come from the first source that has any; in the same source the
+  API key wins over username and password.
+- A missing password is asked interactively.
+- `netdoc login --api-key` checks an API key and saves it.
+- Protect a file holding secrets (`chmod 600 config.yaml`) and do not commit it.
+- A `config.yaml` found in the current directory sets the server which receives your
+  credentials: do not run the CLI from untrusted directories.
 
 ## Offline import
 
