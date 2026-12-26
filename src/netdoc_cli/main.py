@@ -18,7 +18,7 @@ from netdoc_cli.state import State
     '--config',
     'config_file',
     envvar='NETDOC_CONFIG',
-    help='netdoc-collector style configuration file  [default: config.yaml, if present]',
+    help='netdoc-collector style configuration file  [env: NETDOC_CONFIG]',
 )
 @click.option('--url', help='Server URL  [env: NETDOC_URL]')
 @click.option('--token', '--api-key', help='API key  [env: NETDOC_TOKEN]')

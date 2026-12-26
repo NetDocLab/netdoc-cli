@@ -50,6 +50,10 @@ def test_api_key_and_password_from_environment_and_file(live_server, admin, tmp_
     (tmp_path / 'config.yaml').write_text(
         f'backend:\n  url: {live_server.url}\n  token: {admin.token}\n'
     )
+    result = CliRunner().invoke(cli, ['-c', 'config.yaml', 'users', 'current'])
+    assert result.exit_code == 0, result.output
+
+    monkeypatch.setenv('NETDOC_CONFIG', 'config.yaml')
     result = CliRunner().invoke(cli, ['users', 'current'])
     assert result.exit_code == 0, result.output
 

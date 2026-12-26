@@ -1,7 +1,8 @@
 """Connection settings and the token saved by "netdoc login".
 
 Settings come from, in order of priority: command line options, environment
-variables, config.yaml (same format as netdoc-collector) and the saved token.
+variables, a netdoc-collector configuration file (only when given) and the saved
+token.
 """
 
 from __future__ import annotations
@@ -15,7 +16,6 @@ from typing import Any
 import click
 import yaml
 
-DEFAULT_CONFIG_FILE = 'config.yaml'
 # Settings of the "backend" section, each with a NETDOC_<NAME> environment variable
 SETTING_NAMES = ('url', 'token', 'username', 'password', 'insecure', 'timeout')
 
@@ -39,12 +39,12 @@ def from_env() -> dict[str, str]:
 def from_file(path: str | None) -> dict[str, Any]:
     """Read the "backend" section of a netdoc-collector configuration file.
 
-    The default file is optional: problems are fatal only for an explicit path,
-    because a "config.yaml" in the current directory may belong to another tool.
+    Only an explicit path is read: a file picked up from the current directory
+    could send the credentials to another server.
     """
-    file = Path(path or DEFAULT_CONFIG_FILE)
-    if not path and not file.is_file():
+    if not path:
         return {}
+    file = Path(path)
     try:
         data = yaml.safe_load(file.read_text(encoding='utf-8')) or {}
         backend = (data.get('backend') or {}) if isinstance(data, dict) else None
@@ -53,10 +53,7 @@ def from_file(path: str | None) -> dict[str, Any]:
     except (OSError, ValueError, yaml.YAMLError) as exc:
         # YAML errors quote the offending line, which may hold a password
         reason = 'invalid YAML' if isinstance(exc, yaml.YAMLError) else str(exc)
-        if path:
-            raise click.UsageError(f'Cannot read {file}: {reason}') from None
-        click.echo(f'Warning: {file} ignored: {reason}', err=True)
-        return {}
+        raise click.UsageError(f'Cannot read {file}: {reason}') from None
     return {key: backend[key] for key in SETTING_NAMES if backend.get(key) not in (None, '')}
 
 
@@ -69,7 +66,7 @@ def _is_true(value: Any) -> bool:
 
 
 def resolve(options: dict[str, Any], path: str | None = None) -> Settings:
-    """Merge command line options, environment, config.yaml and saved login.
+    """Merge command line options, environment, configuration file and saved login.
 
     The credentials are taken from the first source providing any: in the same
     source an API key wins over username and password.

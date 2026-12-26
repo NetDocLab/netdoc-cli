@@ -22,7 +22,7 @@ def write(path, **backend):
 
 def test_collector_file_is_read(tmp_path):
     write(tmp_path / 'config.yaml', url=URL, token='file', insecure='false', timeout=120)
-    settings = config.resolve({})
+    settings = config.resolve({}, 'config.yaml')
     assert (settings.url, settings.token) == (URL, 'file')
     assert (settings.insecure, settings.timeout) == (False, 120)
 
@@ -30,22 +30,22 @@ def test_collector_file_is_read(tmp_path):
 def test_priority(tmp_path, monkeypatch):
     write(tmp_path / 'config.yaml', url=URL, token='file')
     monkeypatch.setenv('NETDOC_TOKEN', 'env')
-    assert config.resolve({}).token == 'env'
-    assert config.resolve({'token': 'option'}).token == 'option'
+    assert config.resolve({}, 'config.yaml').token == 'env'
+    assert config.resolve({'token': 'option'}, 'config.yaml').token == 'option'
 
 
 def test_password_in_a_higher_source_wins_over_a_file_token(tmp_path, monkeypatch):
     write(tmp_path / 'config.yaml', url=URL, token='file')
     monkeypatch.setenv('NETDOC_USERNAME', 'bob')
     monkeypatch.setenv('NETDOC_PASSWORD', 'test-password')
-    settings = config.resolve({})
+    settings = config.resolve({}, 'config.yaml')
     assert (settings.token, settings.username, settings.password) == (None, 'bob', 'test-password')
 
 
 def test_password_of_another_user_is_not_used(tmp_path):
     write(tmp_path / 'config.yaml', url=URL, username='alice', password='test-password')
-    assert config.resolve({}).password == 'test-password'
-    assert config.resolve({'username': 'bob'}).password is None
+    assert config.resolve({}, 'config.yaml').password == 'test-password'
+    assert config.resolve({'username': 'bob'}, 'config.yaml').password is None
 
 
 def test_saved_token_only_for_its_server():
@@ -63,9 +63,14 @@ def test_explicit_file_must_be_valid(tmp_path):
     assert 'test-password' not in result.output
 
 
-def test_unrelated_default_file_is_ignored(tmp_path):
-    (tmp_path / 'config.yaml').write_text('- not\n- ours\n')
-    assert config.resolve({'url': URL}).url == URL
+def test_file_in_the_current_directory_is_not_read(tmp_path):
+    write(tmp_path / 'config.yaml', url='https://other.test', token='planted', insecure='true')
+    settings = config.resolve({})
+    assert (settings.url, settings.token, settings.insecure) == (None, None, False)
+
+    config.save({'url': URL, 'token': 'saved'})
+    settings = config.resolve({})
+    assert (settings.url, settings.token, settings.insecure) == (URL, 'saved', False)
 
 
 def server(requests):

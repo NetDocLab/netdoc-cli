@@ -58,7 +58,7 @@ the first one, ignoring `--page`.
 Use an API key, or username and password. Every setting can be given in three ways,
 in this order of priority:
 
-| Option | Environment variable | `config.yaml`, under `backend` |
+| Option | Environment variable | Configuration file, under `backend` |
 |---|---|---|
 | `--url` | `NETDOC_URL` | `url` |
 | `--token`, `--api-key` | `NETDOC_TOKEN` | `token` |
@@ -71,9 +71,14 @@ Without any credential in these sources, the token saved by `netdoc login` is us
 for the same server only.
 
 The file has the netdoc-collector format, so the two tools can share it; `username`
-and `password` are read by the CLI only, and other keys are ignored. `config.yaml`
-in the current directory is read if present; use `-c` or `NETDOC_CONFIG` for another
-path.
+and `password` are read by the CLI only, and other keys are ignored. The file is read
+only when given with `-c`, `--config` or `NETDOC_CONFIG`:
+
+```bash
+netdoc -c config.yaml sites list
+```
+
+A `config.yaml` in the current directory is not read automatically.
 
 ```yaml
 backend:
@@ -92,9 +97,8 @@ Notes:
   API key wins over username and password.
 - A missing password is asked interactively.
 - Protect a file holding secrets (`chmod 600 config.yaml`) and do not commit it.
-- A `config.yaml` found in the current directory sets the server which receives your
-  credentials, and can disable TLS verification: do not run the CLI from untrusted
-  directories.
+- The configuration file sets the server which receives your credentials, and can
+  disable TLS verification: use only files you trust.
 
 ### login and logout
 
@@ -106,7 +110,7 @@ Notes:
 | `--api-key` | Paste an API key instead of a password |
 
 `netdoc logout` removes the locally saved token. It does not revoke it on the server,
-and credentials from options, variables or `config.yaml` still apply.
+and credentials from options, variables or the configuration file still apply.
 
 The token is saved in `~/.config/netdoc/config.json` (or under `XDG_CONFIG_HOME`),
 readable by its owner only.
