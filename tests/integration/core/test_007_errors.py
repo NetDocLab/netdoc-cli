@@ -84,3 +84,13 @@ def test_json_output_cannot_drive_the_terminal(admin):
     assert '\x9b' not in result.stdout
     assert '\x7f' not in result.stdout
     assert json.loads(result.stdout)['results'][0]['description'] == description
+
+
+def test_unwritable_configuration_directory(admin, tmp_path, monkeypatch):
+    (tmp_path / 'file').write_text('')
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path / 'file'))
+
+    result = admin.invoke('login', '--api-key', input=f'{admin.token}\n')
+
+    assert result.exit_code == 1, result.exception
+    assert 'Cannot write' in result.output
