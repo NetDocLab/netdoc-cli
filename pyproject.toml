@@ -1,7 +1,7 @@
 [project]
 name = "netdoc-cli"
 description = "Network Documentation Platform - CLI"
-version = "0.2.0"
+version = "1.0.0"
 authors = [
     {name = "Andrea Cavazzini", email = "cavazzini.andrea@gmail.com"},
     {name = "Andrea Dainese", email = "andrea.dainese@gmail.com"},
