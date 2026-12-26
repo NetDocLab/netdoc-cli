@@ -1,5 +1,7 @@
 """Exit codes and error reporting, as relied upon by scripts."""
 
+import json
+
 import httpx2 as httpx
 import pytest
 from click.testing import CliRunner
@@ -71,3 +73,14 @@ def test_outdated_response_is_reported():
     result = CliRunner().invoke(cli, ['sites', 'get', '1'], obj=state)
     assert result.exit_code == 1
     assert 'netdoc-sdk may be outdated' in result.output
+
+
+def test_json_output_cannot_drive_the_terminal(admin):
+    description = 'a\x9b2Jb\x7f'
+    admin.run('credentials', 'create', '--label', 'lab', '--description', description)
+
+    result = admin.invoke('-o', 'json', 'credentials', 'list')
+
+    assert '\x9b' not in result.stdout
+    assert '\x7f' not in result.stdout
+    assert json.loads(result.stdout)['results'][0]['description'] == description
