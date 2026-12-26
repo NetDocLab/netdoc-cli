@@ -37,7 +37,7 @@ They come before the command: `netdoc [OPTIONS] COMMAND`.
 | `--token`, `--api-key KEY` | API key |
 | `--username NAME` | Log in with username and password |
 | `--password TEXT` | Visible to other users of the host: prefer the variable or the prompt |
-| `--timeout SECONDS` | Request timeout: 30 by default, 300 for `import` |
+| `--timeout SECONDS` | Request timeout, up to 86400: 30 by default, 300 for `import` |
 | `--insecure` | Do not verify the TLS certificate |
 | `--tenant NAME_OR_ID` | Act on a tenant, superusers only (env `NETDOC_TENANT`) |
 | `-o`, `--output table\|json` | Output format |

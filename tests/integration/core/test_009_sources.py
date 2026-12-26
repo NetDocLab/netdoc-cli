@@ -5,6 +5,7 @@ Isolation from the user configuration comes from conftest.py.
 """
 
 import httpx2 as httpx
+import pytest
 from click.testing import CliRunner
 
 from netdoc_cli import config
@@ -115,3 +116,13 @@ def test_secrets_stay_out_of_the_history(tmp_path):
     text = (tmp_path / 'history').read_text()
     assert 'abc' not in text
     assert '--ask-password' in text
+
+
+@pytest.mark.parametrize('value', ['0', '-1', 'nan', 'inf'])
+def test_invalid_timeout(monkeypatch, value):
+    result = CliRunner().invoke(cli, ['--url', URL, '--timeout', value, 'sites', 'list'])
+    assert (result.exit_code, 'Invalid timeout' in result.output) == (2, True)
+
+    monkeypatch.setenv('NETDOC_TIMEOUT', value)
+    result = CliRunner().invoke(cli, ['--url', URL, 'sites', 'list'])
+    assert (result.exit_code, 'Invalid timeout' in result.output) == (2, True)

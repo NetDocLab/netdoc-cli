@@ -24,7 +24,12 @@ from netdoc_cli.state import State
 @click.option('--token', '--api-key', help='API key  [env: NETDOC_TOKEN]')
 @click.option('--username', help='Log in with username and password  [env: NETDOC_USERNAME]')
 @click.option('--password', help='Visible to other users: prefer NETDOC_PASSWORD or the prompt')
-@click.option('--timeout', type=float, help='Request timeout in seconds  [env: NETDOC_TIMEOUT]')
+@click.option(
+    '--timeout',
+    type=float,
+    callback=lambda _ctx, _param, value: config.parse_timeout(value),
+    help='Request timeout in seconds  [env: NETDOC_TIMEOUT]',
+)
 @click.option('--insecure', is_flag=True, help='Do not verify the TLS certificate')
 @click.option('--tenant', envvar='NETDOC_TENANT', help='Act on a tenant, name or ID (superusers)')
 @click.option('-o', '--output', type=click.Choice(['table', 'json']), help='Output format')
