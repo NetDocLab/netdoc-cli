@@ -1,0 +1,221 @@
+"""Offline import of a netdoc-collector snapshot into the live backend."""
+
+import json
+
+import click
+import pytest
+
+from netdoc_cli.client import Client
+
+from ..data import (
+    PARSED_SHOW_INTERFACES,
+    PARSED_SHOW_VERSION,
+    RAW_SHOW_INTERFACES,
+    RAW_SHOW_VERSION,
+)
+
+RAW_PAYLOAD = {
+    'raw_outputs': {
+        'show version': RAW_SHOW_VERSION,
+        'show interfaces': RAW_SHOW_INTERFACES,
+    },
+    'parsed_outputs': {
+        'show version': PARSED_SHOW_VERSION,
+        'show interfaces': PARSED_SHOW_INTERFACES,
+    },
+}
+# Log entry with every key written by netdoc-collector, null values included
+LOG = {
+    'level': 'INFO',
+    'message': 'collected',
+    'module': 'tasks',
+    'func_name': 'discovery_task',
+    'line_no': 1,
+    'process': 1,
+    'thread_name': 'MainThread',
+    'exception_type': None,
+}
+
+
+def write_meta(directory, name, **values):
+    """Write a metadata file with the same keys used by netdoc-collector."""
+    directory.mkdir(parents=True, exist_ok=True)
+    meta = {
+        'name': name,
+        'username': 'admin',
+        'discovery_address': '192.0.2.1',
+        'discovery_mode': 'netmiko:cisco:ios:ssh',
+        'canonical_device': None,
+        'credential': None,
+        'raw_payload': RAW_PAYLOAD,
+        'logs': [LOG],
+        **values,
+    }
+    (directory / f'{name}-meta.json').write_text(json.dumps(meta), encoding='utf-8')
+
+
+@pytest.fixture
+def credential(admin):
+    args = ('credentials', 'create', '--label', 'lab', '--username', 'admin', '--ask-password')
+    return admin.run(*args, input='device-password\n')['id']
+
+
+@pytest.fixture
+def known_device(admin, credential):
+    site = admin.run('sites', 'create', '--name', 'test-site')
+    return admin.run(
+        'canonical-devices',
+        'create',
+        '--label',
+        'r1',
+        '--discovery-mode',
+        'netmiko:cisco:ios:ssh',
+        '--is-discoverable',
+        '--identifiers',
+        '{"hostname": "r1"}',
+        '--site',
+        site['id'],
+        '--credential',
+        credential,
+    )['id']
+
+
+def activate(admin, importer, snapshot, *options):
+    """The first import only registers the collector, which an admin enables."""
+    result = importer.invoke('import', str(snapshot), *options)
+    assert result.exit_code == 1, result.output
+    assert 'is not active' in result.output
+    registered = admin.run('collectors', 'list')['results'][0]
+    admin.run('collectors', 'update', registered['id'], '--is-active')
+
+
+def test_import_known_device(admin, importer, known_device, tmp_path):
+    snapshot = tmp_path / 'output' / '20260201-000000'
+    write_meta(snapshot, 'r1', canonical_device=known_device)
+    # Only the latest snapshot is imported: this file would be refused
+    write_meta(tmp_path / 'output' / '20260101-000000', 'old')
+    activate(admin, importer, snapshot)
+    run = admin.run('discoveries', 'create')
+
+    result = importer.invoke('import', str(tmp_path / 'output'))
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout == ''  # Progress goes to stderr
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
+    assert admin.run('devices', 'list')['count'] == 1
+
+
+def test_import_new_device_and_failed_device(admin, importer, known_device, credential, tmp_path):
+    write_meta(tmp_path, 'new')
+    # A device on which the collector failed has no payload, only logs
+    write_meta(tmp_path, 'r1', canonical_device=known_device, raw_payload=None)
+    activate(admin, importer, tmp_path, '--credential', credential)
+    run = admin.run('discoveries', 'create')
+
+    result = importer.invoke('import', str(tmp_path), '--credential', credential)
+
+    assert result.exit_code == 0, result.output
+    assert 'OK (logs only)' in result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
+    assert admin.run('devices', 'list')['count'] == 1
+
+
+def test_rejected_device_is_reported_and_job_closed(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    write_meta(tmp_path, 'unknown', canonical_device='00000000-0000-0000-0000-000000000000')
+    activate(admin, importer, tmp_path)
+    run = admin.run('discoveries', 'create')
+
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert '1 of 2 devices not imported' in result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
+
+
+def test_import_without_a_discovery(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    activate(admin, importer, tmp_path)
+
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert 'No job to claim' in result.output
+    assert admin.run('discoveries', 'list')['count'] == 0  # The run stays manual
+
+
+@pytest.mark.parametrize(
+    'content',
+    [
+        '{"canonical_device": "x", "raw_payload": "text"}',
+        '{"canonical_device": "x", "raw_payload": {"value": NaN}}',
+        '{"canonical_device": "x", "logs": {"message": "not a list"}}',
+        '[' * 100_000,
+        'not json',
+    ],
+    ids=['payload-type', 'nan', 'logs-type', 'nesting', 'syntax'],
+)
+def test_invalid_files_are_refused(importer, tmp_path, content):
+    (tmp_path / 'bad-meta.json').write_text(content, encoding='utf-8')
+
+    result = importer.invoke('import', str(tmp_path), '--dry-run')
+
+    assert result.exit_code == 1, result.output
+    assert '0 valid, 1 invalid' in result.output
+
+
+def test_skip_invalid_imports_the_valid_files(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    write_meta(tmp_path, 'no-credential')
+    activate(admin, importer, tmp_path, '--skip-invalid')
+    run = admin.run('discoveries', 'create')
+
+    result = importer.invoke('import', str(tmp_path), '--skip-invalid')
+
+    assert result.exit_code == 1, result.output
+    assert '1 invalid file(s) skipped' in result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
+
+
+def test_invalid_file_contacts_nobody(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    write_meta(tmp_path, 'no-credential')
+
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert 'nothing imported' in result.output
+    assert admin.run('collectors', 'list')['count'] == 0  # Not even registered
+
+
+@pytest.mark.parametrize(('options', 'expected'), [((), 300.0), (('--timeout', '7'), 7.0)])
+def test_timeout_can_be_chosen(importer, tmp_path, monkeypatch, options, expected):
+    write_meta(tmp_path, 'r1', canonical_device='x')
+    seen = []
+    original = Client.__init__
+
+    def spy(self, *args, **kwargs):
+        seen.append(kwargs.get('timeout'))
+        original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Client, '__init__', spy)
+    importer.invoke(*options, 'import', str(tmp_path))
+    assert seen == [expected]
+
+
+def test_job_left_open_is_reported(admin, importer, known_device, tmp_path, monkeypatch):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    activate(admin, importer, tmp_path)
+    admin.run('discoveries', 'create')
+    original = Client.call
+
+    def failing_close(self, method, *args, **kwargs):
+        if method == 'discovery_jobs_complete':
+            raise click.ClickException('boom')
+        return original(self, method, *args, **kwargs)
+
+    monkeypatch.setattr(Client, 'call', failing_close)
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert 'still open' in result.output

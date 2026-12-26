@@ -1,6 +1,6 @@
-site_name: NetDoc Collector
-site_description: "NetDoc Collector — network discovery collector for NetDoc"
-repo_url: https://github.com/NetDocLab/netdoc-collector
+site_name: NetDoc CLI
+site_description: "NetDoc CLI — command line interface for NetDoc"
+repo_url: https://github.com/NetDocLab/netdoc-cli
 site_dir: site
 docs_dir: docs
 theme:
@@ -9,22 +9,15 @@ theme:
     - navigation.instant
 plugins:
   - search
-  - mkdocstrings:
-      handlers:
-        python:
-          setup_commands:
-            - pip install -e .
-          rendering:
-            show_source: true
-  - autorefs
 markdown_extensions:
   - admonition
-  - codehilite
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
   - toc:
       permalink: true
 nav:
-  - Home: README.md
-  - Usage: usage.md
-  - Contributing: CONTRIBUTING.md
-  - Reference:
-      - NetDoc Collector: reference/netdoc_collector.md
+  - Home: index.md
+  - Commands: commands.md
+  - Contributing: contributing.md

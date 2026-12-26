@@ -42,7 +42,7 @@ _LOG_FIELDS = (
     'process',
     'thread_name',
 )
-# Pushing raw outputs is much slower than a regular API call
+# Default timeout: pushing raw outputs is much slower than a regular API call
 TIMEOUT = 300.0
 
 
@@ -78,17 +78,26 @@ def find_meta_files(path: Path) -> list[Path]:
     raise click.UsageError(f'No *{META_SUFFIX} files found in {path}')
 
 
+def _reject_constant(value: str) -> None:
+    raise ValueError(f'{value} is not valid JSON')
+
+
 def load_device(path: Path, credential: str | None = None) -> Device:
     """Build the push payload from a metadata file, raising ValueError if invalid."""
-    meta = json.loads(path.read_text(encoding='utf-8'))
+    meta = json.loads(path.read_text(encoding='utf-8'), parse_constant=_reject_constant)
     if not isinstance(meta, dict):
         raise ValueError('expected a JSON object')
+    if not isinstance(meta.get('raw_payload'), dict | None):
+        raise ValueError('"raw_payload" must be an object or null')
+    logs = meta.get('logs') or []
+    if not isinstance(logs, list) or not all(isinstance(log, dict) for log in logs):
+        raise ValueError('"logs" must be a list of objects')
 
     payload: dict[str, Any] = {
         'raw_payload': meta.get('raw_payload'),
         'logs': [
             {key: log[key] for key in _LOG_FIELDS if key in log}
-            for log in meta.get('logs') or []
+            for log in logs
             if log.get('message')
         ],
     }
@@ -153,7 +162,11 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
         status = 'cancelled'
         raise
     finally:
-        collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
+        try:
+            collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
+        except click.ClickException:
+            click.echo(f'Job {job["id"]} could not be closed: it is still open', err=True)
+            raise
         click.echo(f'Job {job["id"]} closed as {status}', err=True)
 
     if pushed < len(devices):
@@ -189,7 +202,7 @@ def import_snapshot(
     for file in files:
         try:
             devices.append(load_device(file, credential))
-        except (OSError, ValueError, TypeError, AttributeError) as exc:
+        except (OSError, ValueError, TypeError, RecursionError) as exc:
             click.echo(f'{_safe(file.name)}: {_safe(exc)}', err=True)
     invalid = len(files) - len(devices)
     if invalid and not (skip_invalid or dry_run):
@@ -205,7 +218,7 @@ def import_snapshot(
     url = state.require_url()
     state.authenticate()
     # No tenant header: a collector always works on its own tenant
-    with Client(url, state.token, **state.options(timeout=TIMEOUT)) as collector:
+    with Client(url, state.token, **state.options(timeout=state.timeout or TIMEOUT)) as collector:
         _push(collector, _claim_job(collector, collector_name), devices)
 
     if invalid:

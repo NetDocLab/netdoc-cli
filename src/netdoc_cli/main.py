@@ -18,7 +18,7 @@ from netdoc_cli.state import State
     '--config',
     'config_file',
     envvar='NETDOC_CONFIG',
-    help='netdoc-collector style configuration file  [default: config.yaml, if present]',
+    help='netdoc-collector style configuration file  [env: NETDOC_CONFIG]',
 )
 @click.option('--url', help='Server URL  [env: NETDOC_URL]')
 @click.option('--token', '--api-key', help='API key  [env: NETDOC_TOKEN]')
@@ -121,16 +121,16 @@ def _override(state: State, config_file: str | None, options: dict) -> State:
 @click.pass_obj
 def login(state: State, username: str | None, ask_key: bool) -> None:
     """Check the credentials and save the API key locally."""
-    url = state.url or click.prompt('Server URL')
-    token = click.prompt('API key', hide_input=True) if ask_key else None
+    url = state.url or click.prompt('Server URL', err=True)
+    token = click.prompt('API key', hide_input=True, err=True) if ask_key else None
     if not token and not username:
         token = state.api_key
     if token:
         client.check_token(url, token, **state.options())
     else:
-        username = username or state.username or click.prompt('Username')
+        username = username or state.username or click.prompt('Username', err=True)
         password = state.password if username == state.username else None
-        password = password or click.prompt('Password', hide_input=True)
+        password = password or click.prompt('Password', hide_input=True, err=True)
         token = client.login(url, username, password, **state.options())
     state.url, state.token = url, token
     click.echo(f'Token saved in {config.save({"url": url, "token": token})}', err=True)

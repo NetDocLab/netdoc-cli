@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
 from typing import TYPE_CHECKING, Any
 
 import click
@@ -45,7 +46,8 @@ class ApiError(click.ClickException):
     """Error reported to the user, both in one-shot and interactive mode."""
 
     def __init__(self, message: str, exit_code: int = EXIT_ERROR) -> None:
-        super().__init__(message)
+        # Server messages may quote data collected from devices: no escape sequences
+        super().__init__(re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', ' ', message))
         # Recent Click versions declare exit_code as a ClassVar: set it on the instance dict
         vars(self)['exit_code'] = exit_code
 
@@ -61,6 +63,8 @@ def _call[T](function: Callable[[], T]) -> T:
         if isinstance(exc.body, dict) and set(exc.body) != {'detail'}:
             message += f' {json.dumps(exc.body, ensure_ascii=False)}'
         raise ApiError(message, _EXIT_BY_ERROR.get(type(exc), EXIT_ERROR)) from exc
+    except httpx.InvalidURL as exc:  # Not a subclass of HTTPError
+        raise ApiError(f'Invalid URL: {exc}', EXIT_CONNECTION) from exc
     except httpx.HTTPError as exc:
         raise ApiError(f'Connection failed: {exc}', EXIT_CONNECTION) from exc
     except pydantic.ValidationError as exc:
@@ -71,9 +75,15 @@ def _call[T](function: Callable[[], T]) -> T:
 
 def login(base_url: str, username: str, password: str, **kwargs: Any) -> str:
     """Return an API token for the given credentials."""
-    client = _call(
-        lambda: NetDocSyncClient.from_credentials(base_url, username, password, **kwargs)
-    )
+    try:
+        client = _call(
+            lambda: NetDocSyncClient.from_credentials(base_url, username, password, **kwargs)
+        )
+    except ApiError as exc:
+        # The backend answers HTTP 400 to wrong credentials
+        if exc.exit_code == EXIT_VALIDATION:
+            raise ApiError(exc.message, EXIT_AUTH) from exc
+        raise
     return client.token
 
 
@@ -102,7 +112,7 @@ def _to_plain(result: Any) -> Any:
 
 class Client:
     def __init__(self, base_url: str, token: str | None = None, **kwargs: Any) -> None:
-        self._sdk = NetDocSyncClient(base_url, token, **kwargs)
+        self._sdk = _call(lambda: NetDocSyncClient(base_url, token, **kwargs))
 
     def __enter__(self) -> Client:
         return self

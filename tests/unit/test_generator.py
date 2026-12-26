@@ -1,7 +1,5 @@
 import pytest
 
-from update_data import command_name
-
 
 @pytest.mark.parametrize(
     ('operation_id', 'resource', 'path', 'expected'),
@@ -19,4 +17,6 @@ from update_data import command_name
     ],
 )
 def test_command_name(operation_id, resource, path, expected):
+    from update_data import command_name
+
     assert command_name(operation_id, resource, path) == expected

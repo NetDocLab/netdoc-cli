@@ -26,7 +26,7 @@ class State:
     token: str | None = None  # Token in use
     username: str | None = None  # Used to obtain a token when there is none
     password: str | None = None
-    api_key: str | None = None  # Token given by option, variable or config.yaml
+    api_key: str | None = None  # Token given by option, variable or configuration file
     timeout: float | None = None
     tenant: str | None = None  # ID or name of the impersonated tenant
     tenant_name: str | None = None  # Known once the tenant has been looked up
@@ -45,7 +45,7 @@ class State:
     def require_url(self) -> str:
         if not self.url:
             raise click.UsageError(
-                'No server URL: use --url, NETDOC_URL, config.yaml or "netdoc login"'
+                'No server URL: use --url, NETDOC_URL, --config or "netdoc login"'
             )
         return self.url
 
@@ -63,7 +63,8 @@ class State:
 
     def client(self) -> Client:
         """Return a client acting on the selected tenant, if any."""
-        if self.tenant and not _is_uuid(self.tenant):
+        # IDs are verified too: global endpoints silently ignore an unknown one
+        if self.tenant and self.tenant_name is None:
             self.select_tenant(self.tenant)
         return self._client(self.tenant)
 
