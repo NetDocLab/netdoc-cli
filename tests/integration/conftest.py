@@ -8,6 +8,7 @@ environment variables used by the netdoc-sdk CI. Run with "make integration-test
 """
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -35,8 +36,9 @@ def pytest_collection_modifyitems(items):
 def _isolated_cli(tmp_path, monkeypatch):
     """Never read or write the configuration of whoever runs the tests."""
     monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path))
-    for name in ('NETDOC_URL', 'NETDOC_TOKEN', 'NETDOC_TENANT'):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)  # No config.yaml from the working directory
+    for name in [name for name in os.environ if name.startswith('NETDOC_')]:
+        monkeypatch.delenv(name)
 
 
 class Netdoc:

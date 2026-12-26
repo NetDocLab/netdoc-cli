@@ -202,16 +202,10 @@ def import_snapshot(
     if not devices:
         raise click.ClickException('Nothing to import')
 
-    if not state.url:
-        raise click.UsageError('No server URL: use "netdoc login" or set NETDOC_URL')
+    url = state.require_url()
+    state.authenticate()
     # No tenant header: a collector always works on its own tenant
-    with Client(
-        state.url,
-        state.token,
-        verify=not state.insecure,
-        transport=state.transport,
-        timeout=TIMEOUT,
-    ) as collector:
+    with Client(url, state.token, **state.options(timeout=TIMEOUT)) as collector:
         _push(collector, _claim_job(collector, collector_name), devices)
 
     if invalid:

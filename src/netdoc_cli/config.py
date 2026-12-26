@@ -1,10 +1,117 @@
-"""Local configuration: server URL, API token and default tenant."""
+"""Connection settings and the token saved by "netdoc login".
+
+Settings come from, in order of priority: command line options, environment
+variables, config.yaml (same format as netdoc-collector) and the saved token.
+"""
 
 from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
+
+import click
+import yaml
+
+DEFAULT_CONFIG_FILE = 'config.yaml'
+# Settings of the "backend" section, each with a NETDOC_<NAME> environment variable
+SETTING_NAMES = ('url', 'token', 'username', 'password', 'insecure', 'timeout')
+
+
+@dataclass
+class Settings:
+    url: str | None = None
+    token: str | None = None  # API key given explicitly, or saved by "login"
+    username: str | None = None
+    password: str | None = None
+    insecure: bool = False
+    timeout: float | None = None
+    saved_token: bool = False  # The token comes from "netdoc login"
+
+
+def from_env() -> dict[str, str]:
+    names = {key: f'NETDOC_{key.upper()}' for key in SETTING_NAMES}
+    return {key: os.environ[name] for key, name in names.items() if os.environ.get(name)}
+
+
+def from_file(path: str | None) -> dict[str, Any]:
+    """Read the "backend" section of a netdoc-collector configuration file.
+
+    The default file is optional: problems are fatal only for an explicit path,
+    because a "config.yaml" in the current directory may belong to another tool.
+    """
+    file = Path(path or DEFAULT_CONFIG_FILE)
+    if not path and not file.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(file.read_text(encoding='utf-8')) or {}
+        backend = (data.get('backend') or {}) if isinstance(data, dict) else None
+        if not isinstance(backend, dict):
+            raise ValueError('"backend" must be a mapping')
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        # YAML errors quote the offending line, which may hold a password
+        reason = 'invalid YAML' if isinstance(exc, yaml.YAMLError) else str(exc)
+        if path:
+            raise click.UsageError(f'Cannot read {file}: {reason}') from None
+        click.echo(f'Warning: {file} ignored: {reason}', err=True)
+        return {}
+    return {key: backend[key] for key in SETTING_NAMES if backend.get(key) not in (None, '')}
+
+
+def _first(layers: tuple[dict, ...], key: str) -> Any:
+    return next((layer[key] for layer in layers if layer.get(key) not in (None, '')), None)
+
+
+def _is_true(value: Any) -> bool:
+    return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def resolve(options: dict[str, Any], path: str | None = None) -> Settings:
+    """Merge command line options, environment, config.yaml and saved login.
+
+    The credentials are taken from the first source providing any: in the same
+    source an API key wins over username and password.
+    """
+    options = {key: value for key, value in options.items() if value not in (None, False, '')}
+    layers = (options, from_env(), from_file(path))
+    saved = load()
+
+    timeout = _first(layers, 'timeout')
+    try:
+        timeout = None if timeout is None else float(timeout)
+    except (TypeError, ValueError):
+        raise click.UsageError(f'Invalid timeout: {timeout}') from None
+    url = _first(layers, 'url') or saved.get('url')
+    settings = Settings(
+        url=str(url) if url else None,
+        insecure=_is_true(_first(layers, 'insecure')),
+        timeout=timeout,
+    )
+
+    for layer in layers:
+        if layer.get('token'):
+            settings.token = str(layer['token'])
+            return settings
+        if layer.get('username') or layer.get('password'):
+            username = _first(layers, 'username')
+            if username is None:
+                raise click.UsageError('A password was given without a username')
+            settings.username = str(username)
+            # Never use a password written next to a different username
+            password = _first(
+                tuple(item for item in layers if item.get('username') in (None, username)),
+                'password',
+            )
+            settings.password = None if password is None else str(password)
+            return settings
+
+    # Never send the saved token to a different server
+    saved_url = str(saved.get('url', '')).rstrip('/')
+    if saved.get('token') and settings.url and settings.url.rstrip('/') == saved_url:
+        settings.token, settings.saved_token = saved['token'], True
+    return settings
 
 
 def config_dir() -> Path:
@@ -13,6 +120,7 @@ def config_dir() -> Path:
 
 
 def load() -> dict[str, str]:
+    """Return the URL and token saved by "netdoc login"."""
     try:
         return json.loads((config_dir() / 'config.json').read_text(encoding='utf-8'))
     except FileNotFoundError:

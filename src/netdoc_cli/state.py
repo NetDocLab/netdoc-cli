@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
 import click
 
-from netdoc_cli.client import EXIT_NOT_FOUND, ApiError, Client
+from netdoc_cli.client import EXIT_NOT_FOUND, ApiError, Client, login
 
 
 def _is_uuid(value: str) -> bool:
@@ -22,13 +23,43 @@ def _is_uuid(value: str) -> bool:
 @dataclass
 class State:
     url: str | None = None
-    token: str | None = None
+    token: str | None = None  # Token in use
+    username: str | None = None  # Used to obtain a token when there is none
+    password: str | None = None
+    api_key: str | None = None  # Token given by option, variable or config.yaml
+    timeout: float | None = None
     tenant: str | None = None  # ID or name of the impersonated tenant
     tenant_name: str | None = None  # Known once the tenant has been looked up
     output: str = 'table'
     insecure: bool = False
     no_color: bool = False
     transport: Any = None  # Used by tests
+
+    def options(self, **overrides: Any) -> dict[str, Any]:
+        """Keyword arguments shared by every SDK client."""
+        options = {'verify': not self.insecure, 'transport': self.transport}
+        if self.timeout is not None:
+            options['timeout'] = self.timeout
+        return {**options, **overrides}
+
+    def require_url(self) -> str:
+        if not self.url:
+            raise click.UsageError(
+                'No server URL: use --url, NETDOC_URL, config.yaml or "netdoc login"'
+            )
+        return self.url
+
+    def authenticate(self) -> None:
+        """Obtain a token from username and password, unless there is one already."""
+        if self.token or not self.username:
+            return
+        url = self.require_url()
+        password = self.password
+        if not password:
+            if not sys.stdin.isatty():
+                raise click.UsageError('No password: use --password or NETDOC_PASSWORD')
+            password = click.prompt(f'Password for {self.username}', hide_input=True, err=True)
+        self.token = login(url, self.username, password, **self.options())
 
     def client(self) -> Client:
         """Return a client acting on the selected tenant, if any."""
@@ -65,12 +96,6 @@ class State:
         self.tenant = self.tenant_name = None
 
     def _client(self, tenant: str | None) -> Client:
-        if not self.url:
-            raise click.UsageError('No server URL: use "netdoc login" or set NETDOC_URL')
-        return Client(
-            self.url,
-            self.token,
-            tenant_id=tenant,
-            verify=not self.insecure,
-            transport=self.transport,
-        )
+        url = self.require_url()
+        self.authenticate()
+        return Client(url, self.token, **self.options(tenant_id=tenant))
