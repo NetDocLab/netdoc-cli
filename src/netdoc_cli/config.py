@@ -120,11 +120,21 @@ def config_dir() -> Path:
 
 
 def load() -> dict[str, str]:
-    """Return the URL and token saved by "netdoc login"."""
+    """Return the URL and token saved by "netdoc login".
+
+    A damaged file is reported and ignored, so that "login" can replace it.
+    """
+    path = config_dir() / 'config.json'
     try:
-        return json.loads((config_dir() / 'config.json').read_text(encoding='utf-8'))
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(data, dict) or not all(isinstance(v, str) for v in data.values()):
+            raise ValueError('unexpected content')
     except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        click.echo(f'Warning: {path} is damaged or unreadable, ignored', err=True)
+        return {}
+    return data
 
 
 def save(data: dict[str, str]) -> Path:
