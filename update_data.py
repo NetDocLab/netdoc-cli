@@ -17,11 +17,15 @@ import ast
 import importlib.util
 import pprint
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
+import click
 import yaml
+
+from netdoc_cli.commands import build_command
 
 REPO_ROOT = Path(__file__).resolve().parent
 DEFAULT_SPEC = REPO_ROOT.parent / 'netdoc/docs/api/openapi.yaml'
@@ -233,15 +237,59 @@ def build_operations(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def render_operations(operations: list[dict[str, Any]]) -> str:
-    return (
+    source = (
         '# GENERATED FILE - do not edit manually.\n'
         '# Run: python update_data.py\n\n'
         f'OPERATIONS = {pprint.pformat(operations, width=96, sort_dicts=False)}\n'
     )
+    # Format as the committed file, or --check would always report it as outdated
+    command = [sys.executable, '-m', 'ruff', 'format', '--stdin-filename', str(OPERATIONS_OUTPUT)]
+    return subprocess.run(
+        [*command, '-'], input=source, capture_output=True, text=True, check=True
+    ).stdout
+
+
+# Options added by the CLI to many commands, described once at the top of the page
+_COMMON_OPTIONS = {
+    '-o, --output [table|json]': 'output format (all commands)',
+    '--columns a,b,c': 'fields to show in table output (all commands)',
+    '--all': 'fetch every page, starting from the first (paginated lists)',
+    '--data JSON': 'request body as JSON, `@file` or `@-` for stdin (commands with a body)',
+    '-y, --yes': 'do not ask for confirmation (delete commands)',
+}
+_COMMON_NAMES = {'output', 'columns', 'all_pages', 'data', 'yes'}
+
+
+def describe_options(operation: dict[str, Any]) -> str:
+    """List the options specific to a command, read from the Click command itself."""
+    options = []
+    for param in build_command(operation).params:
+        if not isinstance(param, click.Option) or param.name in _COMMON_NAMES:
+            continue
+        text = f'`{" / ".join([*param.opts, *param.secondary_opts])}`'
+        options.append(f'{text} (required)' if param.required else text)
+    extras = []
+    if operation['paginated']:
+        extras.append('`--all`')
+    if operation['body_fields']:
+        extras.append('`--data`')
+    if operation['method'] == 'DELETE':
+        extras.append('`--yes`')
+    return ', '.join(options + extras)
 
 
 def render_reference(operations: list[dict[str, Any]]) -> str:
-    lines = ['<!-- GENERATED FILE - run: python update_data.py -->', '', '# Commands']
+    lines = [
+        '<!-- GENERATED FILE - run: python update_data.py -->',
+        '',
+        '# Commands',
+        '',
+        'One command for each API operation. Arguments in `<>` are mandatory. Fields',
+        'marked "(required)" in the API can also be given through `--data`. See `--help`',
+        'for the accepted values. Common options:',
+        '',
+        *(f'- `{option}`: {text}' for option, text in _COMMON_OPTIONS.items()),
+    ]
     resource = None
     for op in operations:
         if op['resource'] != resource:
@@ -249,6 +297,12 @@ def render_reference(operations: list[dict[str, Any]]) -> str:
             lines += ['', f'## {resource}', '']
         args = ''.join(f' <{field["name"]}>' for field in op['path_params'])
         lines.append(f'- `netdoc {resource} {op["command"]}{args}` - {op["summary"]}')
+        if options := describe_options(op):
+            lines.append(f'  - Options: {options}')
+        required = [field['name'] for field in op['body_fields'] if field.get('required')]
+        if required:
+            names = ', '.join(f'`{name}`' for name in required)
+            lines.append(f'  - Required fields: {names}')
     return '\n'.join(lines) + '\n'
 
 
