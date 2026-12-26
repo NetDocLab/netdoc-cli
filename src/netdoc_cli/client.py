@@ -73,9 +73,15 @@ def _call[T](function: Callable[[], T]) -> T:
 
 def login(base_url: str, username: str, password: str, **kwargs: Any) -> str:
     """Return an API token for the given credentials."""
-    client = _call(
-        lambda: NetDocSyncClient.from_credentials(base_url, username, password, **kwargs)
-    )
+    try:
+        client = _call(
+            lambda: NetDocSyncClient.from_credentials(base_url, username, password, **kwargs)
+        )
+    except ApiError as exc:
+        # The backend answers HTTP 400 to wrong credentials
+        if exc.exit_code == EXIT_VALIDATION:
+            raise ApiError(exc.message, EXIT_AUTH) from exc
+        raise
     return client.token
 
 

@@ -24,3 +24,10 @@ def test_unreachable_or_invalid_url(url):
     result = Netdoc(url, 'token').invoke('sites', 'list')
     assert result.exit_code == 6, f'{result.output}{result.exception!r}'
     assert result.stdout == ''
+
+
+def test_wrong_password_is_an_authentication_error(live_server, admin):
+    anonymous = Netdoc(live_server.url)
+    result = anonymous.invoke('login', '--username', 'conftest-admin', input='wrong\n')
+    assert result.exit_code == 3, result.output
+    assert 'token' not in config.load()
