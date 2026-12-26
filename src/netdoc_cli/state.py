@@ -63,7 +63,8 @@ class State:
 
     def client(self) -> Client:
         """Return a client acting on the selected tenant, if any."""
-        if self.tenant and not _is_uuid(self.tenant):
+        # IDs are verified too: global endpoints silently ignore an unknown one
+        if self.tenant and self.tenant_name is None:
             self.select_tenant(self.tenant)
         return self._client(self.tenant)
 

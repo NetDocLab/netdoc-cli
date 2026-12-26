@@ -10,3 +10,8 @@ def test_damaged_saved_login_is_ignored(admin, content):
     config.config_dir().mkdir(parents=True, exist_ok=True)
     (config.config_dir() / 'config.json').write_text(content, encoding='utf-8')
     assert admin.run('users', 'current')['username'] == 'conftest-admin'
+
+
+def test_unknown_tenant_id_stops_the_command(superuser):
+    unknown = '00000000-0000-0000-0000-000000000000'
+    superuser.run('--tenant', unknown, 'audit-logs', 'list', exit_code=4)
