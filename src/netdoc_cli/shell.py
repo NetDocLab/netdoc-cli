@@ -43,7 +43,13 @@ class SafeHistory(FileHistory):
 
     @override
     def store_string(self, string: str) -> None:
-        if not (_SECRET_OPTION.search(string) or _SECRET_KEY.search(string)):
+        # Also check the words as the command receives them, without quotes and escapes
+        try:
+            words = ' '.join(shlex.split(string))
+        except ValueError:  # Unclosed quote
+            words = ''
+        line = f'{string}\n{words}'
+        if not (_SECRET_OPTION.search(line) or _SECRET_KEY.search(line)):
             super().store_string(string)
 
 
