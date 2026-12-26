@@ -209,3 +209,10 @@ def test_shell_contexts():
     assert execute(cli, state, context, 'exit')
     assert context == []
     assert not execute(cli, state, context, 'exit')
+
+
+def test_error_messages_cannot_drive_the_terminal():
+    result = invoke(
+        ['sites', 'get', '1'], lambda _: httpx.Response(404, json={'detail': '\x1b[2J'})
+    )
+    assert '\x1b' not in result.output

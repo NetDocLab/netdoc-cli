@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
 from typing import TYPE_CHECKING, Any
 
 import click
@@ -45,7 +46,8 @@ class ApiError(click.ClickException):
     """Error reported to the user, both in one-shot and interactive mode."""
 
     def __init__(self, message: str, exit_code: int = EXIT_ERROR) -> None:
-        super().__init__(message)
+        # Server messages may quote data collected from devices: no escape sequences
+        super().__init__(re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', ' ', message))
         # Recent Click versions declare exit_code as a ClassVar: set it on the instance dict
         vars(self)['exit_code'] = exit_code
 
