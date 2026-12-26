@@ -17,7 +17,7 @@ import ast
 import importlib.util
 import pprint
 import re
-import subprocess
+import subprocess  # nosec B404: only runs ruff, see render_operations
 import sys
 from pathlib import Path
 from typing import Any
@@ -244,9 +244,11 @@ def render_operations(operations: list[dict[str, Any]]) -> str:
     )
     # Format as the committed file, or --check would always report it as outdated
     command = [sys.executable, '-m', 'ruff', 'format', '--stdin-filename', str(OPERATIONS_OUTPUT)]
-    return subprocess.run(
+    # Fixed arguments and no shell
+    result = subprocess.run(  # nosec B603
         [*command, '-'], input=source, capture_output=True, text=True, check=True
-    ).stdout
+    )
+    return result.stdout
 
 
 # Options added by the CLI to many commands, described once at the top of the page
