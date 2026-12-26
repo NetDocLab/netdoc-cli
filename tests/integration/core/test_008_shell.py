@@ -14,3 +14,12 @@ def test_session_survives_a_failed_login(admin, capsys, monkeypatch):
     execute(cli, state, [], 'logout --help')
 
     assert (state.url, state.token) == (admin.url, admin.token)
+
+
+def test_interrupted_tenant_switch_keeps_the_shell_open(superuser, monkeypatch):
+    def interrupt(*_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(State, 'select_tenant', interrupt)
+    state = State(url=superuser.url, token=superuser.token)
+    assert execute(cli, state, [], 'use tenant acme')

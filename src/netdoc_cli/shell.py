@@ -136,6 +136,8 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
             state.select_tenant(args[2])
         except click.ClickException as exc:
             exc.show()
+        except (click.Abort, KeyboardInterrupt, EOFError):
+            click.echo('Aborted', err=True)
         return True
     if args[-1] == '?':
         show_help(cli, context + args[:-1])
