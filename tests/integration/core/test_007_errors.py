@@ -94,3 +94,9 @@ def test_unwritable_configuration_directory(admin, tmp_path, monkeypatch):
 
     assert result.exit_code == 1, result.exception
     assert 'Cannot write' in result.output
+
+
+def test_api_key_with_invalid_characters(live_server, transactional_db):
+    result = Netdoc(live_server.url, 't\u00f2ken').invoke('sites', 'list')
+    assert result.exit_code == 1, result.exception
+    assert 'Invalid characters' in result.output
