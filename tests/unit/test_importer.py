@@ -155,3 +155,17 @@ def test_timeout_can_be_chosen(tmp_path, chosen, expected):
     state = State(url='https://netdoc.test', token='c', timeout=chosen, transport=transport)
     CliRunner().invoke(cli, ['import', str(tmp_path)], obj=state)
     assert seen[0] == expected
+
+
+def test_job_left_open_is_reported(tmp_path):
+    write_meta(tmp_path, 'a')
+    backend = Backend()
+
+    def handler(request):
+        if request.url.path.endswith('/complete/'):
+            return httpx.Response(500, json={'detail': 'boom'})
+        return backend(request)
+
+    result = run_import(handler, str(tmp_path))
+    assert result.exit_code == 1
+    assert 'still open' in result.output

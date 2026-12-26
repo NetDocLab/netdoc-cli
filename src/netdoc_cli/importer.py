@@ -162,7 +162,11 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
         status = 'cancelled'
         raise
     finally:
-        collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
+        try:
+            collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
+        except click.ClickException:
+            click.echo(f'Job {job["id"]} could not be closed: it is still open', err=True)
+            raise
         click.echo(f'Job {job["id"]} closed as {status}', err=True)
 
     if pushed < len(devices):
