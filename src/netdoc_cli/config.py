@@ -119,6 +119,14 @@ def config_dir() -> Path:
     return Path(base) / 'netdoc'
 
 
+def saved_at() -> int | None:
+    """When the saved login was last written, to detect "login" and "logout"."""
+    try:
+        return (config_dir() / 'config.json').stat().st_mtime_ns
+    except OSError:
+        return None
+
+
 def load() -> dict[str, str]:
     """Return the URL and token saved by "netdoc login".
 

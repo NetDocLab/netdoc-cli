@@ -145,6 +145,7 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
         context.append(args[0])
         return True
 
+    saved_at = config.saved_at()
     try:
         # A copy of the state keeps per-command global options local to this line
         cli.main(
@@ -157,8 +158,8 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
         exc.show()
     except (click.Abort, KeyboardInterrupt, EOFError):
         click.echo('Aborted', err=True)
-    # "login" and "logout" change the saved credentials
-    if args[0] in ('login', 'logout'):
+    # A successful "login" or "logout" changes the saved credentials
+    if config.saved_at() != saved_at:
         saved = config.load()
         state.url = saved.get('url', state.url)
         state.token = saved.get('token')
