@@ -140,3 +140,18 @@ def test_nothing_pushed_without_a_job(tmp_path, kwargs):
     assert result.exit_code == 1
     assert backend.pushed == []
     assert backend.status is None
+
+
+@pytest.mark.parametrize(('chosen', 'expected'), [(None, 300.0), (7.0, 7.0)])
+def test_timeout_can_be_chosen(tmp_path, chosen, expected):
+    write_meta(tmp_path, 'a')
+    seen = []
+
+    def handler(request):
+        seen.append(request.extensions['timeout']['read'])
+        return Backend()(request)
+
+    transport = httpx.MockTransport(handler)
+    state = State(url='https://netdoc.test', token='c', timeout=chosen, transport=transport)
+    CliRunner().invoke(cli, ['import', str(tmp_path)], obj=state)
+    assert seen[0] == expected

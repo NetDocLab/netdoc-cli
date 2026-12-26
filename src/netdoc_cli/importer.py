@@ -42,7 +42,7 @@ _LOG_FIELDS = (
     'process',
     'thread_name',
 )
-# Pushing raw outputs is much slower than a regular API call
+# Default timeout: pushing raw outputs is much slower than a regular API call
 TIMEOUT = 300.0
 
 
@@ -214,7 +214,7 @@ def import_snapshot(
     url = state.require_url()
     state.authenticate()
     # No tenant header: a collector always works on its own tenant
-    with Client(url, state.token, **state.options(timeout=TIMEOUT)) as collector:
+    with Client(url, state.token, **state.options(timeout=state.timeout or TIMEOUT)) as collector:
         _push(collector, _claim_job(collector, collector_name), devices)
 
     if invalid:
