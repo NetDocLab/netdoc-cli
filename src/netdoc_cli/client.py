@@ -61,6 +61,8 @@ def _call[T](function: Callable[[], T]) -> T:
         if isinstance(exc.body, dict) and set(exc.body) != {'detail'}:
             message += f' {json.dumps(exc.body, ensure_ascii=False)}'
         raise ApiError(message, _EXIT_BY_ERROR.get(type(exc), EXIT_ERROR)) from exc
+    except httpx.InvalidURL as exc:  # Not a subclass of HTTPError
+        raise ApiError(f'Invalid URL: {exc}', EXIT_CONNECTION) from exc
     except httpx.HTTPError as exc:
         raise ApiError(f'Connection failed: {exc}', EXIT_CONNECTION) from exc
     except pydantic.ValidationError as exc:
@@ -102,7 +104,7 @@ def _to_plain(result: Any) -> Any:
 
 class Client:
     def __init__(self, base_url: str, token: str | None = None, **kwargs: Any) -> None:
-        self._sdk = NetDocSyncClient(base_url, token, **kwargs)
+        self._sdk = _call(lambda: NetDocSyncClient(base_url, token, **kwargs))
 
     def __enter__(self) -> Client:
         return self

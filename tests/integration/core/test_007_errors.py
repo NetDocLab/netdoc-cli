@@ -4,6 +4,8 @@ import pytest
 
 from netdoc_cli import config
 
+from ..conftest import Netdoc
+
 
 @pytest.mark.parametrize('content', ['{broken', '[]', '{"url": 1, "token": []}'])
 def test_damaged_saved_login_is_ignored(admin, content):
@@ -15,3 +17,10 @@ def test_damaged_saved_login_is_ignored(admin, content):
 def test_unknown_tenant_id_stops_the_command(superuser):
     unknown = '00000000-0000-0000-0000-000000000000'
     superuser.run('--tenant', unknown, 'audit-logs', 'list', exit_code=4)
+
+
+@pytest.mark.parametrize('url', ['http://127.0.0.1:9', 'http://host:port', 'localhost:9'])
+def test_unreachable_or_invalid_url(url):
+    result = Netdoc(url, 'token').invoke('sites', 'list')
+    assert result.exit_code == 6, f'{result.output}{result.exception!r}'
+    assert result.stdout == ''
