@@ -212,7 +212,10 @@ def test_shell_contexts():
 
 
 def test_error_messages_cannot_drive_the_terminal():
-    result = invoke(
-        ['sites', 'get', '1'], lambda _: httpx.Response(404, json={'detail': '\x1b[2J'})
-    )
+    def handler(_):
+        return httpx.Response(404, json={'detail': '\x1b[2J'})
+
+    # Without color=True the test runner would strip the sequence by itself
+    result = invoke(['sites', 'get', '1'], handler, color=True)
+    assert '[2J' in result.output
     assert '\x1b' not in result.output
