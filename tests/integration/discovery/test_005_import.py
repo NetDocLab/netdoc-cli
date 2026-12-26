@@ -157,3 +157,16 @@ def test_invalid_files_are_refused(importer, tmp_path, content):
 
     assert result.exit_code == 1, result.output
     assert '0 valid, 1 invalid' in result.output
+
+
+def test_skip_invalid_imports_the_valid_files(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    write_meta(tmp_path, 'no-credential')
+    activate(admin, importer, tmp_path, '--skip-invalid')
+    run = admin.run('discoveries', 'create')
+
+    result = importer.invoke('import', str(tmp_path), '--skip-invalid')
+
+    assert result.exit_code == 1, result.output
+    assert '1 invalid file(s) skipped' in result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
