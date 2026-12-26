@@ -418,3 +418,7 @@ htmlcov/
 inventory.json
 config.yaml
 output
+
+# NetDoc CLI: local configuration with credentials, and collector snapshots
+/config.yaml
+/output/
