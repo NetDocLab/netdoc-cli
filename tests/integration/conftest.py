@@ -103,6 +103,12 @@ def viewer(live_server, tenant):
 
 
 @pytest.fixture
+def importer(live_server, tenant):
+    """CLI acting with the token of a collector user, as needed by "import"."""
+    return _make_netdoc(live_server, 'conftest-importer', tenant=tenant, role='collector')
+
+
+@pytest.fixture
 def collector(live_server, admin) -> NetDocSyncClient:
     """SDK client acting as a collector: the CLI has no collector commands."""
     admin.run(
