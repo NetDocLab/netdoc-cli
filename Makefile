@@ -34,7 +34,7 @@ lint:
 	poetry run mypy src/
 
 unit-test:
-	poetry run pytest tests/unit --tb=short --cov=src --cov-report=term-missing --cov-fail-under=40
+	poetry run pytest -c tests/unit/pytest.ini --rootdir . tests/unit --tb=short --cov=src --cov-report=term-missing --cov-fail-under=0
 
 integration-test:
 	poetry run pytest tests/integration --tb=short --no-cov

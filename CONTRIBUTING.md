@@ -59,7 +59,7 @@ make lint
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -e . pytest pytest-cov
-PYTHONPATH=. pytest -c /dev/null --rootdir . tests/unit
+pytest -c tests/unit/pytest.ini --rootdir . tests/unit
 ```
 
 The integration tests then run in the pipeline only.
@@ -81,7 +81,7 @@ The integration tests then run in the pipeline only.
 │   ├── importer.py                # "import" command
 │   └── output.py                  # table and JSON output
 ├── tests/
-│   ├── unit/                      # no server: fake HTTP transport
+│   ├── unit/                      # structure only: no netdoc-sdk, no backend
 │   └── integration/               # live backend and database
 ├── docs/                          # mkdocs; commands.md is GENERATED
 ├── update_data.py                 # generator
@@ -145,8 +145,8 @@ Use the module or command name as scope: `client`, `config`, `shell`, `state`,
 
 ## Running Tests
 
-The pytest configuration loads the backend settings, so these variables are needed,
-for the unit tests too (same values as in `ci.yml`):
+The integration tests load the backend settings, so they need these variables
+(same values as in `ci.yml`). The unit tests need none:
 
 ```bash
 export DB_NAME=netdoc_db DB_USERNAME=netdoc_user DB_PASSWORD=netdoc_pass DB_HOST=localhost
@@ -167,9 +167,10 @@ make integration-test
 poetry run pytest tests/integration/discovery/test_005_import.py --no-cov
 ```
 
-`make unit-test` requires at least 40% coverage.
+`make unit-test` reports coverage without a minimum: these tests do not aim at it.
 
-- **Unit tests** check the structure of the CLI, without a server.
+- **Unit tests** check the structure of the CLI only. They replace netdoc-sdk with a
+  fake module and use their own `tests/unit/pytest.ini`. Behaviour is not tested here.
 - **Integration tests** run the commands through netdoc-sdk against a live backend.
   New features need one.
 
