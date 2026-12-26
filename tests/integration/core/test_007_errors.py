@@ -1,8 +1,14 @@
 """Exit codes and error reporting, as relied upon by scripts."""
 
+import httpx2 as httpx
 import pytest
+from click.testing import CliRunner
+from netdoc_sdk.client import NetDocSyncClient
 
 from netdoc_cli import config
+from netdoc_cli._generated_operations import OPERATIONS
+from netdoc_cli.main import cli
+from netdoc_cli.state import State
 
 from ..conftest import Netdoc
 
@@ -31,3 +37,37 @@ def test_wrong_password_is_an_authentication_error(live_server, admin):
     result = anonymous.invoke('login', '--username', 'conftest-admin', input='wrong\n')
     assert result.exit_code == 3, result.output
     assert 'token' not in config.load()
+
+
+def test_every_command_has_its_sdk_method():
+    for operation in OPERATIONS:
+        assert callable(getattr(NetDocSyncClient, operation['sdk_method'], None))
+
+
+def test_identifier_cannot_change_the_path(admin):
+    site = admin.run('sites', 'create', '--name', 'test-site')
+    admin.run('sites', 'get', f'x/../{site["id"]}', exit_code=4)
+
+
+def test_create_merges_data_and_options(admin):
+    site = admin.run('sites', 'create', '--data', '{"name": "HQ"}', '--city', 'Padova')
+    assert (site['name'], site['city']) == ('HQ', 'Padova')
+
+
+def test_error_messages_cannot_drive_the_terminal(superuser):
+    args = ['--url', superuser.url, '--token', superuser.token]
+    args += ['--tenant', '\x1b[2J', 'sites', 'list']
+    # Without color=True the test runner would strip the sequence by itself
+    result = CliRunner().invoke(cli, args, color=True)
+    assert result.exit_code == 4, result.output
+    assert '[2J' in result.output
+    assert '\x1b' not in result.output
+
+
+def test_outdated_response_is_reported():
+    # A real backend cannot be made to answer with missing fields
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json={'id': '1'}))
+    state = State(url='https://netdoc.test', token='t', transport=transport)
+    result = CliRunner().invoke(cli, ['sites', 'get', '1'], obj=state)
+    assert result.exit_code == 1
+    assert 'netdoc-sdk may be outdated' in result.output

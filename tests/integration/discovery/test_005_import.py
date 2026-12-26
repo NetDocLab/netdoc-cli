@@ -2,7 +2,10 @@
 
 import json
 
+import click
 import pytest
+
+from netdoc_cli.client import Client
 
 from ..data import (
     PARSED_SHOW_INTERFACES,
@@ -89,6 +92,8 @@ def activate(admin, importer, snapshot, *options):
 def test_import_known_device(admin, importer, known_device, tmp_path):
     snapshot = tmp_path / 'output' / '20260201-000000'
     write_meta(snapshot, 'r1', canonical_device=known_device)
+    # Only the latest snapshot is imported: this file would be refused
+    write_meta(tmp_path / 'output' / '20260101-000000', 'old')
     activate(admin, importer, snapshot)
     run = admin.run('discoveries', 'create')
 
@@ -170,3 +175,47 @@ def test_skip_invalid_imports_the_valid_files(admin, importer, known_device, tmp
     assert result.exit_code == 1, result.output
     assert '1 invalid file(s) skipped' in result.output
     assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
+
+
+def test_invalid_file_contacts_nobody(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    write_meta(tmp_path, 'no-credential')
+
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert 'nothing imported' in result.output
+    assert admin.run('collectors', 'list')['count'] == 0  # Not even registered
+
+
+@pytest.mark.parametrize(('options', 'expected'), [((), 300.0), (('--timeout', '7'), 7.0)])
+def test_timeout_can_be_chosen(importer, tmp_path, monkeypatch, options, expected):
+    write_meta(tmp_path, 'r1', canonical_device='x')
+    seen = []
+    original = Client.__init__
+
+    def spy(self, *args, **kwargs):
+        seen.append(kwargs.get('timeout'))
+        original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Client, '__init__', spy)
+    importer.invoke(*options, 'import', str(tmp_path))
+    assert seen == [expected]
+
+
+def test_job_left_open_is_reported(admin, importer, known_device, tmp_path, monkeypatch):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    activate(admin, importer, tmp_path)
+    admin.run('discoveries', 'create')
+    original = Client.call
+
+    def failing_close(self, method, *args, **kwargs):
+        if method == 'discovery_jobs_complete':
+            raise click.ClickException('boom')
+        return original(self, method, *args, **kwargs)
+
+    monkeypatch.setattr(Client, 'call', failing_close)
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert 'still open' in result.output

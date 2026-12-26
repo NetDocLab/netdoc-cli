@@ -1,7 +1,10 @@
-"""Sources of the connection settings and API key / password authentication."""
+"""Sources of the connection settings and where the credentials are sent.
+
+No backend is needed: the requests are captured by a fake HTTP transport.
+Isolation from the user configuration comes from conftest.py.
+"""
 
 import httpx2 as httpx
-import pytest
 from click.testing import CliRunner
 
 from netdoc_cli import config
@@ -10,18 +13,6 @@ from netdoc_cli.shell import SafeHistory
 from netdoc_cli.state import State
 
 URL = 'https://netdoc.test'
-
-
-@pytest.fixture(autouse=True)
-def _isolated(tmp_path, monkeypatch):
-    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path / 'home'))
-    monkeypatch.chdir(tmp_path)
-    for name in [
-        *(f'NETDOC_{n.upper()}' for n in config.SETTING_NAMES),
-        'NETDOC_CONFIG',
-        'NETDOC_TENANT',
-    ]:
-        monkeypatch.delenv(name, raising=False)
 
 
 def write(path, **backend):
