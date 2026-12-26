@@ -143,6 +143,7 @@ def save(data: dict[str, str]) -> Path:
     # The file holds the token: never readable by other users
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w', encoding='utf-8') as fh:
-        os.fchmod(fh.fileno(), 0o600)
+        if hasattr(os, 'fchmod'):  # Not available on Windows before Python 3.13
+            os.fchmod(fh.fileno(), 0o600)
         json.dump(data, fh, indent=2)
     return path
