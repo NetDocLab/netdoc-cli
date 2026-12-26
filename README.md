@@ -163,6 +163,9 @@ file and closes the job.
 - A device on which the collector failed is pushed with its logs only. The job is
   closed as failed when no device has data.
 - `--tenant` does not apply: a collector works on its own tenant.
+- Ctrl-C, `SIGTERM` and `SIGHUP` close the job as cancelled. A killed process
+  (`SIGKILL`, power loss) or a lost connection can leave it open: no new discovery
+  can be created until the backend closes it, and `discoveries cancel` is not enough.
 
 ## Tenant impersonation (superusers)
 

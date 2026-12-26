@@ -10,9 +10,12 @@ be created beforehand by an admin or operator.
 
 from __future__ import annotations
 
+import contextlib
 import ipaddress
 import json
 import re
+import signal
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -23,6 +26,8 @@ from netdoc_cli import __version__
 from netdoc_cli.client import Client
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from netdoc_cli.state import State
 
 META_SUFFIX = '-meta.json'
@@ -130,8 +135,27 @@ def _claim_job(collector: Client, name: str) -> dict[str, Any]:
     job = collector.call('discovery_jobs_claim')
     if not job:
         raise click.ClickException('No job to claim: create a discovery first')
-    click.echo(f'Claimed job {job["id"]} of discovery {job["run"]}', err=True)
     return job
+
+
+@contextlib.contextmanager
+def _exit_on_signals() -> Iterator[None]:
+    """Turn SIGTERM and SIGHUP into an exit, so that the claimed job gets closed."""
+    signals = [getattr(signal, name) for name in ('SIGTERM', 'SIGHUP') if hasattr(signal, name)]
+    # Signals ignored by the caller, as with nohup, stay ignored
+    signals = [signum for signum in signals if signal.getsignal(signum) != signal.SIG_IGN]
+
+    def terminate(signum: int, _frame: object) -> None:
+        for other in signals:  # A second signal must not interrupt the closing request
+            signal.signal(other, signal.SIG_IGN)
+        sys.exit(128 + signum)
+
+    previous = {signum: signal.signal(signum, terminate) for signum in signals}
+    try:
+        yield
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
 
 
 def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None:
@@ -140,6 +164,7 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
     pushed = with_data = 0
     status = 'failed'
     try:
+        click.echo(f'Claimed job {job["id"]} of discovery {job["run"]}', err=True)
         for index, device in enumerate(devices, start=1):
             prefix = f'[{index}/{len(devices)}] {_safe(device.name)}'
             data = {**device.payload, 'idempotency_key': job['idempotency_key']}
@@ -158,13 +183,13 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
                 status = 'cancelled'
                 raise click.ClickException('The discovery has been cancelled on the server')
         status = 'completed' if with_data else 'failed'
-    except (KeyboardInterrupt, click.Abort):
+    except (KeyboardInterrupt, click.Abort, SystemExit):
         status = 'cancelled'
         raise
     finally:
         try:
             collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
-        except click.ClickException:
+        except BaseException:  # Also an interruption leaves the job open
             click.echo(f'Job {job["id"]} could not be closed: it is still open', err=True)
             raise
         click.echo(f'Job {job["id"]} closed as {status}', err=True)
@@ -218,7 +243,11 @@ def import_snapshot(
     url = state.require_url()
     state.authenticate()
     # No tenant header: a collector always works on its own tenant
-    with Client(url, state.token, **state.options(timeout=state.timeout or TIMEOUT)) as collector:
+    timeout = state.timeout or TIMEOUT
+    with (
+        Client(url, state.token, **state.options(timeout=timeout)) as collector,
+        _exit_on_signals(),
+    ):
         _push(collector, _claim_job(collector, collector_name), devices)
 
     if invalid:

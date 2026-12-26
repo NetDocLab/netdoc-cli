@@ -1,6 +1,7 @@
 """Offline import of a netdoc-collector snapshot into the live backend."""
 
 import json
+import signal
 
 import click
 import pytest
@@ -219,3 +220,28 @@ def test_job_left_open_is_reported(admin, importer, known_device, tmp_path, monk
 
     assert result.exit_code == 1, result.output
     assert 'still open' in result.output
+
+
+@pytest.mark.parametrize(
+    ('signum', 'exit_code'),
+    [(signal.SIGINT, 1), (signal.SIGHUP, 129), (signal.SIGTERM, 143)],
+    ids=['sigint', 'sighup', 'sigterm'],
+)
+def test_interruption_closes_the_job(
+    admin, importer, known_device, tmp_path, monkeypatch, signum, exit_code
+):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    activate(admin, importer, tmp_path)
+    run = admin.run('discoveries', 'create')
+    original = Client.call
+
+    def interrupted(self, method, *args, **kwargs):
+        if method == 'discovery_jobs_push_discovered_device':
+            signal.raise_signal(signum)
+        return original(self, method, *args, **kwargs)
+
+    monkeypatch.setattr(Client, 'call', interrupted)
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == exit_code, result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'cancelled'
