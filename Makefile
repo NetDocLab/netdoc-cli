@@ -18,6 +18,8 @@ install:
 
 update:
 	poetry add netdoc-sdk@latest
+	# No upper bound: netdoc-cli must always accept the latest SDK
+	sed -i.bak -E 's/(netdoc-sdk \(>=[^,]+),<[^)]*\)/\1)/' pyproject.toml && rm pyproject.toml.bak
 	poetry update netdoc
 	poetry lock
 	poetry run python ./update_data.py
