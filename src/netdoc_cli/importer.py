@@ -49,6 +49,8 @@ _LOG_FIELDS = (
 )
 # Default timeout: pushing raw outputs is much slower than a regular API call
 TIMEOUT = 300.0
+# Signals asking the process to stop, not all available on Windows
+_STOP_SIGNALS = [getattr(signal, name) for name in ('SIGTERM', 'SIGHUP') if hasattr(signal, name)]
 
 
 @dataclass
@@ -138,16 +140,19 @@ def _claim_job(collector: Client, name: str) -> dict[str, Any]:
     return job
 
 
+def _ignore_stop_signals() -> None:
+    for signum in _STOP_SIGNALS:
+        signal.signal(signum, signal.SIG_IGN)
+
+
 @contextlib.contextmanager
 def _exit_on_signals() -> Iterator[None]:
     """Turn SIGTERM and SIGHUP into an exit, so that the claimed job gets closed."""
-    signals = [getattr(signal, name) for name in ('SIGTERM', 'SIGHUP') if hasattr(signal, name)]
     # Signals ignored by the caller, as with nohup, stay ignored
-    signals = [signum for signum in signals if signal.getsignal(signum) != signal.SIG_IGN]
+    signals = [signum for signum in _STOP_SIGNALS if signal.getsignal(signum) != signal.SIG_IGN]
 
     def terminate(signum: int, _frame: object) -> None:
-        for other in signals:  # A second signal must not interrupt the closing request
-            signal.signal(other, signal.SIG_IGN)
+        _ignore_stop_signals()  # A second signal must not interrupt the closing request
         sys.exit(128 + signum)
 
     previous = {signum: signal.signal(signum, terminate) for signum in signals}
@@ -187,6 +192,8 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
         status = 'cancelled'
         raise
     finally:
+        # Not even the first signal must interrupt it. Ctrl-C still can, if the server hangs.
+        _ignore_stop_signals()
         try:
             collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
         except BaseException:  # Also an interruption leaves the job open
