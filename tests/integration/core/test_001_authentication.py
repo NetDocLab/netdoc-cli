@@ -1,3 +1,5 @@
+"""Login, logout and the sources of the credentials."""
+
 import json
 
 from click.testing import CliRunner
@@ -11,10 +13,12 @@ from ..conftest import PASSWORD, Netdoc
 
 
 def test_invalid_token(live_server, transactional_db):
+    """A wrong API key is an authentication error."""
     Netdoc(live_server.url, 'invalid').run('sites', 'list', exit_code=3)
 
 
 def test_login_and_logout(live_server, admin):
+    """Login saves a private token and logout removes it."""
     anonymous = Netdoc(live_server.url)
     result = anonymous.invoke('login', '--username', 'conftest-admin', input=f'{PASSWORD}\n')
     assert result.exit_code == 0, result.output
@@ -30,6 +34,7 @@ def test_login_and_logout(live_server, admin):
 
 
 def test_api_key_and_password_from_environment_and_file(live_server, admin, tmp_path, monkeypatch):
+    """Variables and configuration file authenticate."""
     anonymous = Netdoc(live_server.url)
 
     monkeypatch.setenv('NETDOC_TOKEN', admin.token)
@@ -54,6 +59,7 @@ def test_api_key_and_password_from_environment_and_file(live_server, admin, tmp_
 
 
 def test_login_with_api_key(live_server, admin):
+    """Login accepts only a valid API key."""
     anonymous = Netdoc(live_server.url)
     assert anonymous.invoke('login', '--api-key', input='wrong\n').exit_code == 3
     result = anonymous.invoke('login', '--api-key', input=f'{admin.token}\n')
@@ -62,6 +68,7 @@ def test_login_with_api_key(live_server, admin):
 
 
 def test_username_and_password_are_exchanged_for_a_token(live_server, admin):
+    """Credentials work without saving anything."""
     Token.objects.filter(user__username='conftest-admin').delete()
 
     args = ['--url', live_server.url, '--username', 'conftest-admin', '--password', PASSWORD]
@@ -73,6 +80,7 @@ def test_username_and_password_are_exchanged_for_a_token(live_server, admin):
 
 
 def test_missing_password_without_a_terminal(live_server, admin):
+    """Scripts get an error instead of a prompt."""
     args = ['--url', live_server.url, '--username', 'conftest-admin', 'sites', 'list']
     result = CliRunner().invoke(cli, args)
 
@@ -81,6 +89,7 @@ def test_missing_password_without_a_terminal(live_server, admin):
 
 
 def test_other_server_on_a_shell_line_gets_no_credentials(admin):
+    """Changing server drops the credentials."""
     # The same server under another address: with the session token it would answer
     other = admin.url.replace('localhost', '127.0.0.1')
     assert other != admin.url

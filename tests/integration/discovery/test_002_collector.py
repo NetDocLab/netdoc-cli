@@ -1,4 +1,8 @@
+"""Collector commands."""
+
+
 def test_collector(admin, collector):
+    """A registered collector is listed, enabled and deleted."""
     registered = collector.collectors_heartbeat(name='collector@host', version='0.1.0')
 
     assert admin.run('collectors', 'list')['count'] == 1

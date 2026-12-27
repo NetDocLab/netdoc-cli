@@ -16,6 +16,7 @@ from ..conftest import PASSWORD
 
 
 def test_session_survives_a_failed_login(admin, capsys, monkeypatch):
+    """A failed login keeps the session credentials."""
     state = State(url=admin.url, token=admin.token)
     monkeypatch.setattr('click.termui.hidden_prompt_func', lambda _: 'wrong')
 
@@ -27,7 +28,10 @@ def test_session_survives_a_failed_login(admin, capsys, monkeypatch):
 
 
 def test_interrupted_tenant_switch_keeps_the_shell_open(superuser, monkeypatch):
+    """Ctrl-C while switching does not quit."""
+
     def interrupt(*_):
+        """Simulate Ctrl-C."""
         raise KeyboardInterrupt
 
     monkeypatch.setattr(State, 'select_tenant', interrupt)
@@ -36,6 +40,7 @@ def test_interrupted_tenant_switch_keeps_the_shell_open(superuser, monkeypatch):
 
 
 def test_login_and_logout_update_the_session(admin, monkeypatch):
+    """The next lines use the new credentials."""
     monkeypatch.setattr('click.termui.hidden_prompt_func', lambda _: PASSWORD)
     state = State(url=admin.url)
 
@@ -47,6 +52,7 @@ def test_login_and_logout_update_the_session(admin, monkeypatch):
 
 
 def test_contexts_keep_options_local_to_the_line(admin, capsys):
+    """Options of a line do not stick to the session."""
     admin.run('sites', 'create', '--name', 'test-site')
     state = State(url=admin.url, token=admin.token)
     context: list[str] = []
@@ -61,6 +67,7 @@ def test_contexts_keep_options_local_to_the_line(admin, capsys):
 
 
 def test_shell_tenant_wins_over_environment(superuser, tenant, monkeypatch, capsys):
+    """ "use tenant" overrides NETDOC_TENANT."""
     superuser.run('tenants', 'create', '--name', 'other')
     monkeypatch.setenv('NETDOC_TENANT', 'other')
     state = State(url=superuser.url, token=superuser.token)
@@ -79,10 +86,12 @@ def test_shell_tenant_wins_over_environment(superuser, tenant, monkeypatch, caps
 
 
 def completions(completer, text):
+    """Return the completions offered for a text."""
     return [item.text for item in completer.get_completions(Document(text), None)]
 
 
 def test_tenant_completion(superuser, tenant):
+    """Superusers get tenant names, quoted if needed."""
     superuser.run('tenants', 'create', '--name', 'Big Corp')
     completer = NetDocCompleter(cli, [], State(url=superuser.url, token=superuser.token))
 
@@ -93,11 +102,13 @@ def test_tenant_completion(superuser, tenant):
 
 
 def test_tenant_completion_is_empty_for_other_users(admin):
+    """Other users get no tenant names."""
     completer = NetDocCompleter(cli, [], State(url=admin.url, token=admin.token))
     assert completions(completer, 'use tenant ') == []
 
 
 def test_logout_keeps_the_session_server(admin):
+    """Logout drops the token, not the server."""
     config.save({'url': 'https://other.test', 'token': 'saved'})
     state = State(url=admin.url, token=admin.token)
 
@@ -107,6 +118,7 @@ def test_logout_keeps_the_session_server(admin):
 
 
 def test_session_logs_in_once_and_selects_the_tenant(superuser, admin, capsys):
+    """A session authenticates at start."""
     admin.run('sites', 'create', '--name', 'test-site')
     state = State(
         url=admin.url,

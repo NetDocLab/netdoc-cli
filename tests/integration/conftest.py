@@ -45,10 +45,12 @@ class Netdoc:
     """Run CLI commands against the live server as a given user."""
 
     def __init__(self, url: str, token: str | None = None) -> None:
+        """Remember the server and the API key."""
         self.url = url
         self.token = token
 
     def invoke(self, *args: str, input: str | None = None):
+        """Run a command and return the Click result."""
         options = ['--url', self.url]
         if self.token:
             options += ['--token', self.token]
@@ -65,6 +67,7 @@ class Netdoc:
 
 
 def _make_netdoc(live_server, username: str, **attributes: Any) -> Netdoc:
+    """Create a user and return a CLI using its API key."""
     user = get_user_model().objects.create_user(username=username, password=PASSWORD, **attributes)
     token, _ = Token.objects.get_or_create(user=user)
     return Netdoc(live_server.url, token.key)
@@ -72,16 +75,19 @@ def _make_netdoc(live_server, username: str, **attributes: Any) -> Netdoc:
 
 @pytest.fixture
 def tenant(transactional_db):
+    """The tenant of the role fixtures."""
     return Tenant.objects.create(name='conftest-tenant')
 
 
 @pytest.fixture
 def superuser(transactional_db, live_server):
+    """CLI of a superuser, with no tenant."""
     return _make_netdoc(live_server, 'conftest-superuser', is_superuser=True)
 
 
 @pytest.fixture
 def admin(live_server, tenant):
+    """CLI of a tenant admin."""
     return _make_netdoc(
         live_server,
         'conftest-admin',
@@ -93,6 +99,7 @@ def admin(live_server, tenant):
 
 @pytest.fixture
 def viewer(live_server, tenant):
+    """CLI of a tenant viewer."""
     return _make_netdoc(
         live_server,
         'conftest-viewer',
@@ -135,6 +142,7 @@ def active_collector(admin, collector):
 
 @pytest.fixture
 def operator(live_server, tenant):
+    """CLI of a tenant operator."""
     return _make_netdoc(
         live_server,
         'conftest-operator',

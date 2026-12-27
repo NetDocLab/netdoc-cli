@@ -8,6 +8,7 @@ README = (Path(__file__).parents[2] / 'README.md').read_text(encoding='utf-8')
 
 
 def test_readme_documents_hand_written_options():
+    """Every hand written option appears in the README."""
     from netdoc_cli.main import cli
 
     commands: list[click.Command] = [cli, *(cli.commands[n] for n in ('login', 'logout', 'import'))]

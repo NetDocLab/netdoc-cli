@@ -1,4 +1,8 @@
+"""Credential commands."""
+
+
 def test_credential_lifecycle(admin):
+    """The password is prompted and never returned."""
     credential = admin.run(
         'credentials',
         'create',

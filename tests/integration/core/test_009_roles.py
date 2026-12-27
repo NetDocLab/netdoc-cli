@@ -26,6 +26,7 @@ USER = ('users', 'create', '--username', 'new-user')
     ],
 )
 def test_role_permissions(request, admin, role, args, exit_code):
+    """Each role can run only its commands."""
     user = request.getfixturevalue(role)
     users = admin.run('users', 'list')['count']
     sites = admin.run('sites', 'list')['count']  # The tenant has a root site already
@@ -40,6 +41,7 @@ def test_role_permissions(request, admin, role, args, exit_code):
 
 @pytest.mark.parametrize('role', ['viewer', 'importer'])
 def test_refused_delete_keeps_the_data(request, admin, role):
+    """A refused delete leaves the object."""
     site = admin.run('sites', 'create', '--name', 'test-site')
 
     request.getfixturevalue(role).run('sites', 'delete', site['id'], '--yes', exit_code=3)

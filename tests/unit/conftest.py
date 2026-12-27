@@ -15,6 +15,7 @@ _REIMPORTED = ('netdoc_cli', 'update_data')
 
 @pytest.fixture(autouse=True)
 def _without_sdk():
+    """Replace netdoc-sdk with a fake and import the CLI again."""
     fakes = {name: mock.MagicMock() for name in ('netdoc_sdk', 'netdoc_sdk.client')}
     # patch.dict restores sys.modules, so other tests get the real modules back
     with mock.patch.dict(sys.modules, fakes):

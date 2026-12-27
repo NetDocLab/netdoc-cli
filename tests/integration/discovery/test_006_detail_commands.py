@@ -9,6 +9,7 @@ UNKNOWN = '00000000-0000-0000-0000-000000000000'
 
 @pytest.fixture
 def ids(admin, discovery):  # noqa: F811
+    """IDs of the objects produced by the discovery."""
     device = admin.run('devices', 'list')['results'][0]
     interfaces = admin.run('devices', 'interfaces-list', device['id'])['results']
     return {
@@ -58,6 +59,7 @@ def test_reports_of_an_object(admin, ids, resource, command, target):
     ],
 )
 def test_unknown_object_is_not_found(admin, resource):
+    """A missing object gives the "not found" exit code."""
     # This discovery produces no such object: only the request is verified
     admin.run(resource, 'get', UNKNOWN, exit_code=4)
 
@@ -67,15 +69,18 @@ def test_unknown_object_is_not_found(admin, resource):
     [('canonical-endpoints', 'history-list'), ('vrfs', 'ip-forwarding-sources-list')],
 )
 def test_reports_of_an_unknown_object(admin, resource, command):
+    """Reports of a missing object are not found."""
     admin.run(resource, command, UNKNOWN, exit_code=4)
 
 
 def test_device_from_canonical_device(admin, ids):
+    """A device is found from its canonical device."""
     args = ('--canonical-device-id', ids['canonical'], '--snapshot-id', ids['snapshot'])
     assert admin.run('devices', 'from-canonical-device', *args)['id'] == ids['device']
 
 
 def test_snapshot_update_and_delete(admin, ids):
+    """A snapshot is relabelled and deleted."""
     assert admin.run('snapshots', 'update', ids['snapshot'], '--label', 'kept')['label'] == 'kept'
     admin.run('snapshots', 'delete', ids['snapshot'], '--yes')
     assert admin.run('snapshots', 'list')['count'] == 0

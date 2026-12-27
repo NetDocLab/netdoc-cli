@@ -6,12 +6,14 @@ PAGE = {'count': 3, 'results': [{'name': 'HQ', 'active': True, 'city': None, 'ta
 
 
 def render(data, fmt='table', **kwargs):
+    """Render the data, importing the module lazily."""
     from netdoc_cli.output import render
 
     render(data, fmt, **kwargs)
 
 
 def test_table(capsys):
+    """Tables show scalar fields and the total goes to stderr."""
     render(PAGE)
 
     out, err = capsys.readouterr()
@@ -22,6 +24,7 @@ def test_table(capsys):
 
 
 def test_table_columns(capsys):
+    """The given columns are shown in their order."""
     render(PAGE, columns=['tags', 'name'])
 
     header, _, row = capsys.readouterr().out.splitlines()
@@ -30,18 +33,21 @@ def test_table_columns(capsys):
 
 
 def test_empty_table(capsys):
+    """An empty list prints a message."""
     render([])
 
     assert capsys.readouterr().out == 'No results\n'
 
 
 def test_json(capsys):
+    """JSON output is the data as received."""
     render(PAGE, 'json')
 
     assert json.loads(capsys.readouterr().out) == PAGE
 
 
 def test_control_characters_are_not_printed(capsys):
+    """Device data cannot drive the terminal."""
     data = {'name': 'a\x1b[2J\x9b\x7f'}
 
     render(data)

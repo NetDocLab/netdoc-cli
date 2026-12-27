@@ -6,6 +6,7 @@ from prompt_toolkit.output import DummyOutput
 
 
 def run(state, context, line):
+    """Execute one shell line."""
     from netdoc_cli.main import cli
     from netdoc_cli.shell import execute
 
@@ -13,6 +14,7 @@ def run(state, context, line):
 
 
 def test_contexts():
+    """Entering and leaving a context, and quitting."""
     from netdoc_cli.state import State
 
     state, context = State(), []
@@ -29,6 +31,7 @@ def test_contexts():
 
 
 def test_help_and_invalid_lines(capsys):
+    """ "?" shows the help and bad lines are reported."""
     from netdoc_cli.state import State
 
     assert run(State(), ['sites'], 'list ?')
@@ -40,6 +43,7 @@ def test_help_and_invalid_lines(capsys):
 
 
 def test_use_tenant_without_a_name_stops_impersonating():
+    """ "use tenant" alone clears the tenant."""
     from netdoc_cli.state import State
 
     state = State(tenant='id', tenant_name='acme')
@@ -50,6 +54,7 @@ def test_use_tenant_without_a_name_stops_impersonating():
 
 
 def run_session(typed):
+    """Run a whole shell session with the given keys."""
     from netdoc_cli.main import cli
     from netdoc_cli.shell import run_shell
     from netdoc_cli.state import State
@@ -60,6 +65,7 @@ def run_session(typed):
 
 
 def test_session(tmp_path):
+    """A session writes a history readable by its owner only."""
     run_session('sites\nexit\nexit\n')
 
     history = tmp_path / 'netdoc' / 'history'
@@ -68,6 +74,7 @@ def test_session(tmp_path):
 
 
 def test_session_without_a_writable_history(tmp_path, monkeypatch, capsys):
+    """The shell starts even if the history cannot be written."""
     (tmp_path / 'file').write_text('')
     monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path / 'file'))
 
@@ -77,6 +84,7 @@ def test_session_without_a_writable_history(tmp_path, monkeypatch, capsys):
 
 
 def test_secrets_stay_out_of_the_history(tmp_path):
+    """Lines holding a secret are not saved."""
     from netdoc_cli.shell import SafeHistory
 
     history = SafeHistory(str(tmp_path / 'history'))

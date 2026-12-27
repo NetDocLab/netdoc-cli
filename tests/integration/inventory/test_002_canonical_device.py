@@ -1,4 +1,8 @@
+"""Canonical device commands."""
+
+
 def test_canonical_device_lifecycle(admin):
+    """A canonical device is created, updated and deleted."""
     site = admin.run('sites', 'create', '--name', 'test-site')
     device = admin.run(
         'canonical-devices',
@@ -19,6 +23,7 @@ def test_canonical_device_lifecycle(admin):
 
 
 def test_choice_can_be_cleared(admin):
+    """ "null" empties a nullable choice."""
     args = ('canonical-devices', 'create', '--label', 'r1', '--identifiers', '{"hostname": "r1"}')
     device = admin.run(*args, '--icon', 'router')
 
