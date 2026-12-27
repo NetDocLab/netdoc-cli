@@ -2229,7 +2229,7 @@ pytest = ">=9.2.0,<10.0.0"
 
 [package.source]
 type = "directory"
-url = "../netdoclab/netdoc-sdk"
+url = "../netdoc-sdk"
 
 [[package]]
 name = "netutils"

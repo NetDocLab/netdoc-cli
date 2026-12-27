@@ -13519,7 +13519,7 @@
         {
           "comment": "from directory",
           "type": "distribution",
-          "url": "../netdoclab/netdoc-sdk"
+          "url": "../netdoc-sdk"
         }
       ],
       "name": "netdoc-sdk",
@@ -21401,7 +21401,7 @@
       "name": "netdoc-cli",
       "type": "application"
     },
-    "timestamp": "2026-12-27T07:29:15.091638+00:00",
+    "timestamp": "2026-12-27T07:40:23.034618+00:00",
     "tools": {
       "components": [
         {
@@ -21505,7 +21505,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:a3c11325-fff7-43c3-810c-1c9b6d653939",
+  "serialNumber": "urn:uuid:9624f6a2-344d-4dc7-a55b-b6d5f03a64ac",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
