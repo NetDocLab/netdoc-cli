@@ -25,6 +25,7 @@ workflow, tooling, and conventions used in this project.
 - [netdoc-sdk](https://github.com/NetDocLab/netdoc-sdk) and the NetDoc backend
   (`netdoc`, private repository) checked out next to this one
 - PostgreSQL, for the integration tests
+- Go, used by pre-commit to build `yamlfmt`
 
 ```text
 workspace/
@@ -82,7 +83,7 @@ The integration tests then run in the pipeline only.
 │   ├── importer.py                # "import" command
 │   └── output.py                  # table and JSON output
 ├── tests/
-│   ├── unit/                      # structure only: no netdoc-sdk, no backend
+│   ├── unit/                      # skeleton: no netdoc-sdk, backend or network
 │   └── integration/               # live backend and database
 ├── docs/                          # mkdocs; commands.md is GENERATED
 ├── update_data.py                 # generator
@@ -174,10 +175,13 @@ poetry run pytest tests/integration/discovery/test_005_import.py --no-cov
 
 `make unit-test` fails below 20% coverage: these tests do not aim at more.
 
-- **Unit tests** check the structure of the CLI only. They replace netdoc-sdk with a
-  fake module and use their own `tests/unit/pytest.ini`. Behaviour is not tested here.
-- **Integration tests** run the commands through netdoc-sdk against a live backend.
-  New features need one.
+- **Unit tests** cover the skeleton of the CLI: startup, command registration,
+  options, configuration, output formatting and shell navigation. They replace
+  netdoc-sdk with a fake module and use their own `tests/unit/pytest.ini`: anything
+  which calls the API does not belong here. Keep them small and fast.
+- **Integration tests** run the commands through netdoc-sdk against a live backend,
+  and check the output, the exit code and the effect on the data. New features need
+  one. A fake HTTP transport is used only for answers a real backend cannot give.
 
 ---
 
