@@ -24,6 +24,11 @@ def use_color(no_color: bool) -> bool:
     return not no_color and 'NO_COLOR' not in os.environ and sys.stdout.isatty()
 
 
+def safe_text(value: object) -> str:
+    """Return the value as text with no control characters."""
+    return _CONTROL_CHARS.sub(' ', str(value))
+
+
 def _cell(value: Any, width: int | None = MAX_CELL) -> str:
     if value is None:
         return '-'
@@ -31,7 +36,7 @@ def _cell(value: Any, width: int | None = MAX_CELL) -> str:
         return 'yes' if value else 'no'
     if isinstance(value, dict | list):
         value = json.dumps(value, ensure_ascii=False)
-    text = _CONTROL_CHARS.sub(' ', str(value))
+    text = safe_text(value)
     if width and len(text) > width:
         return text[: width - 3] + '...'
     return text

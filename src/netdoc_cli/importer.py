@@ -24,6 +24,7 @@ import click
 
 from netdoc_cli import __version__
 from netdoc_cli.client import Client
+from netdoc_cli.output import safe_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -59,11 +60,6 @@ class Device:
 
     name: str
     payload: dict[str, Any]
-
-
-def _safe(text: object) -> str:
-    """Strip control characters: names come from files and network devices."""
-    return re.sub(r'[\x00-\x1f\x7f-\x9f]', ' ', str(text))
 
 
 def find_meta_files(path: Path) -> list[Path]:
@@ -132,7 +128,7 @@ def _claim_job(collector: Client, name: str) -> dict[str, Any]:
     info = collector.call('collectors_heartbeat', data={'name': name, 'version': __version__})
     if not info.get('is_active'):
         raise click.ClickException(
-            f'Collector "{_safe(info["name"])}" (ID {_safe(info["id"])}) is not active'
+            f'Collector "{safe_text(info["name"])}" (ID {safe_text(info["id"])}) is not active'
         )
     job = collector.call('discovery_jobs_claim')
     if not job:
@@ -171,14 +167,14 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
     try:
         click.echo(f'Claimed job {job["id"]} of discovery {job["run"]}', err=True)
         for index, device in enumerate(devices, start=1):
-            prefix = f'[{index}/{len(devices)}] {_safe(device.name)}'
+            prefix = f'[{index}/{len(devices)}] {safe_text(device.name)}'
             data = {**device.payload, 'idempotency_key': job['idempotency_key']}
             try:
                 response = collector.call(
                     'discovery_jobs_push_discovered_device', **claim, data=data
                 )
             except click.ClickException as exc:
-                click.echo(f'{prefix}: {_safe(exc.message)}', err=True)
+                click.echo(f'{prefix}: {safe_text(exc.message)}', err=True)
                 continue
             pushed += 1
             has_data = bool(device.payload['raw_payload'])
@@ -235,7 +231,7 @@ def import_snapshot(
         try:
             devices.append(load_device(file, credential))
         except (OSError, ValueError, TypeError, RecursionError) as exc:
-            click.echo(f'{_safe(file.name)}: {_safe(exc)}', err=True)
+            click.echo(f'{safe_text(file.name)}: {safe_text(exc)}', err=True)
     invalid = len(files) - len(devices)
     if invalid and not (skip_invalid or dry_run):
         raise click.ClickException(f'{invalid} invalid file(s), nothing imported')
