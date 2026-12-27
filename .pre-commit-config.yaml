@@ -10,12 +10,7 @@ exclude: >-
     CHANGELOG.md|
     dist/.*|
     env/.*|
-    venv/.*|
-    migrations/.*|
-    fonts/.*|
-    \.secrets\.baseline$|
-    .*\.qcow2$|
-    .*\.vma$
+    venv/.*
   )$
 repos:
   # --------------------------------------------------------------------------
