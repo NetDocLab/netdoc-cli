@@ -1,10 +1,3 @@
-from prompt_toolkit.document import Document
-
-from netdoc_cli.main import cli
-from netdoc_cli.shell import NetDocCompleter, execute, prompt_text
-from netdoc_cli.state import State
-
-
 def test_superuser_impersonates_a_tenant(superuser, admin):
     admin.run('sites', 'create', '--name', 'test-site')
 
@@ -26,18 +19,3 @@ def test_unknown_or_inactive_tenant(superuser):
 def test_regular_users_cannot_impersonate(admin):
     tenant_id = admin.run('tenants', 'current')['id']
     admin.run('--tenant', tenant_id, 'sites', 'list', exit_code=3)
-
-
-def test_shell(superuser, tenant, capsys):
-    state = State(url=superuser.url, token=superuser.token)
-    completer = NetDocCompleter(cli, [], state)
-    names = [c.text for c in completer.get_completions(Document('use tenant conf'), None)]
-    assert names == ['conftest-tenant']
-
-    context: list[str] = []
-    execute(cli, state, context, 'use tenant conftest-tenant')
-    assert prompt_text(state, context) == 'netdoc[conftest-tenant]> '
-    execute(cli, state, context, 'sites')
-    execute(cli, state, context, 'create --name from-shell')
-    execute(cli, state, context, 'list')
-    assert 'from-shell' in capsys.readouterr().out

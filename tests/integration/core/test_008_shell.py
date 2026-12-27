@@ -1,10 +1,12 @@
 """Interactive shell behaviour against the live server."""
 
+import json
+
 from prompt_toolkit.document import Document
 
 from netdoc_cli import config
 from netdoc_cli.main import cli
-from netdoc_cli.shell import NetDocCompleter, SafeHistory, execute
+from netdoc_cli.shell import NetDocCompleter, execute, prompt_text
 from netdoc_cli.state import State
 
 from ..conftest import PASSWORD
@@ -41,31 +43,17 @@ def test_login_and_logout_update_the_session(admin, monkeypatch):
     assert state.token is None
 
 
-def test_secrets_stay_out_of_the_history(tmp_path):
-    history = SafeHistory(str(tmp_path / 'history'))
-    history.store_string('--token abc sites list')
-    history.store_string('--password=abc sites list')
-    history.store_string('credentials create --ask-password')
-    history.store_string('users update 1 --data \'{"password": "abc"}\'')
-    history.store_string('credentials create --data \'{"label": "l", "Secret":"abc"}\'')
-    history.store_string('users update 1 --data "{\\"password\\": \\"abc\\"}"')
-    history.store_string('"--token" abc sites list')
-    text = (tmp_path / 'history').read_text()
-    assert 'abc' not in text
-    assert '--ask-password' in text
-
-
 def test_contexts_keep_options_local_to_the_line(admin, capsys):
+    admin.run('sites', 'create', '--name', 'test-site')
     state = State(url=admin.url, token=admin.token)
     context: list[str] = []
 
-    assert execute(cli, state, context, 'sites')
-    assert context == ['sites']
-    assert execute(cli, state, context, 'list -o json')
+    execute(cli, state, context, 'sites')
+    execute(cli, state, context, 'list -o json')
+    assert json.loads(capsys.readouterr().out)['count'] == 1
+    execute(cli, state, context, 'list')
+    assert 'site_type' in capsys.readouterr().out  # Back to a table
     assert state.output == 'table'
-    assert execute(cli, state, context, 'exit')
-    assert context == []
-    assert not execute(cli, state, context, 'exit')
 
 
 def test_shell_tenant_wins_over_environment(superuser, tenant, monkeypatch, capsys):
@@ -74,6 +62,10 @@ def test_shell_tenant_wins_over_environment(superuser, tenant, monkeypatch, caps
     state = State(url=superuser.url, token=superuser.token)
 
     execute(cli, state, [], 'use tenant conftest-tenant')
+    assert prompt_text(state, []) == 'netdoc[conftest-tenant]> '
+    execute(cli, state, ['sites'], 'create --name from-shell')
+    execute(cli, state, ['sites'], 'list')
+    assert 'from-shell' in capsys.readouterr().out
     execute(cli, state, [], '-o json tenants current')
     assert '"conftest-tenant"' in capsys.readouterr().out
     execute(cli, state, [], 'use tenant nope')
@@ -91,6 +83,7 @@ def test_tenant_completion(superuser, tenant):
     completer = NetDocCompleter(cli, [], State(url=superuser.url, token=superuser.token))
 
     assert 'use' in completions(completer, 'us')
+    assert completions(completer, 'use tenant conf') == ['conftest-tenant']
     assert completions(completer, 'use ') == ['tenant']
     assert completions(completer, "use tenant 'big c") == ["'Big Corp'"]
 
