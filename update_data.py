@@ -52,7 +52,6 @@ SECRET_FIELDS = {'password', 'secret'}
 
 class Spec:
     def __init__(self, data: dict[str, Any]) -> None:
-        self.data = data
         self.schemas: dict[str, Any] = data.get('components', {}).get('schemas', {})
 
     def resolve(self, schema: dict[str, Any]) -> dict[str, Any]:

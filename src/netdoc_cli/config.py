@@ -18,6 +18,7 @@ import yaml
 
 # Settings of the "backend" section, each with a NETDOC_<NAME> environment variable
 SETTING_NAMES = ('url', 'token', 'username', 'password', 'insecure', 'timeout')
+MAX_TIMEOUT = 86400  # One day: much larger values overflow the socket timeout
 
 
 @dataclass
@@ -65,21 +66,30 @@ def _is_true(value: Any) -> bool:
     return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
 
 
+def parse_timeout(value: Any) -> float | None:
+    """Return the request timeout in seconds, None if not given."""
+    if value is None:
+        return None
+    try:
+        timeout = float(value)
+    except (TypeError, ValueError):
+        timeout = 0.0
+    if not 0 < timeout <= MAX_TIMEOUT:  # False for NaN too
+        raise click.UsageError(f'Invalid timeout: {value}')
+    return timeout
+
+
 def resolve(options: dict[str, Any], path: str | None = None) -> Settings:
     """Merge command line options, environment, configuration file and saved login.
 
     The credentials are taken from the first source providing any: in the same
     source an API key wins over username and password.
     """
-    options = {key: value for key, value in options.items() if value not in (None, False, '')}
+    options = {k: v for k, v in options.items() if v is not None and v is not False and v != ''}
     layers = (options, from_env(), from_file(path))
     saved = load()
 
-    timeout = _first(layers, 'timeout')
-    try:
-        timeout = None if timeout is None else float(timeout)
-    except (TypeError, ValueError):
-        raise click.UsageError(f'Invalid timeout: {timeout}') from None
+    timeout = parse_timeout(_first(layers, 'timeout'))
     url = _first(layers, 'url') or saved.get('url')
     settings = Settings(
         url=str(url) if url else None,
@@ -144,11 +154,14 @@ def load() -> dict[str, str]:
 
 def save(data: dict[str, str]) -> Path:
     path = config_dir() / 'config.json'
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    # The file holds the token: never readable by other users
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
-        if hasattr(os, 'fchmod'):  # Not available on Windows before Python 3.13
-            os.fchmod(fh.fileno(), 0o600)
-        json.dump(data, fh, indent=2)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # The file holds the token: never readable by other users
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+            if hasattr(os, 'fchmod'):  # Not available on Windows before Python 3.13
+                os.fchmod(fh.fileno(), 0o600)
+            json.dump(data, fh, indent=2)
+    except OSError as exc:
+        raise click.ClickException(f'Cannot write {path}: {exc.strerror}') from None
     return path

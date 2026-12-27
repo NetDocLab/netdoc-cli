@@ -40,6 +40,7 @@ workspace/
 ```bash
 git clone https://github.com/NetDocLab/netdoc-cli.git
 git clone https://github.com/NetDocLab/netdoc-sdk.git
+git clone https://github.com/NetDocLab/netdoc.git   # maintainers only
 cd netdoc-cli
 
 make install
@@ -110,6 +111,10 @@ authentication or retry logic to the CLI. Write code comments in English.
 6. Commit following the convention below.
 7. Open a pull request against `main`.
 
+The pipeline runs `make lint` and `make doc`, then the unit tests, the integration
+tests and a Snyk scan. It is skipped when a pull request only changes `CHANGELOG.md`,
+`.release-please-manifest.json` or `pyproject.toml`, as release pull requests do.
+
 Outside CI, `make lint` fixes what it can and fails when it changed something: review
 the changes and run it again.
 
@@ -138,8 +143,8 @@ enforced by the `conventional-pre-commit` hook:
 
 A `!` after the type or a `BREAKING CHANGE` footer marks an incompatible change.
 
-Use the module or command name as scope: `client`, `config`, `shell`, `state`,
-`import`, `login`, `output`, `generator`, `deps`.
+Use the module or command name as scope: `client`, `commands`, `config`,
+`shell`, `state`, `import`, `login`, `output`, `generator`, `deps`.
 
 ---
 
@@ -167,7 +172,7 @@ make integration-test
 poetry run pytest tests/integration/discovery/test_005_import.py --no-cov
 ```
 
-`make unit-test` reports coverage without a minimum: these tests do not aim at it.
+`make unit-test` fails below 20% coverage: these tests do not aim at more.
 
 - **Unit tests** check the structure of the CLI only. They replace netdoc-sdk with a
   fake module and use their own `tests/unit/pytest.ini`. Behaviour is not tested here.

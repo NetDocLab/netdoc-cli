@@ -43,7 +43,13 @@ class SafeHistory(FileHistory):
 
     @override
     def store_string(self, string: str) -> None:
-        if not (_SECRET_OPTION.search(string) or _SECRET_KEY.search(string)):
+        # Also check the words as the command receives them, without quotes and escapes
+        try:
+            words = ' '.join(shlex.split(string))
+        except ValueError:  # Unclosed quote
+            words = ''
+        line = f'{string}\n{words}'
+        if not (_SECRET_OPTION.search(line) or _SECRET_KEY.search(line)):
             super().store_string(string)
 
 
@@ -163,8 +169,9 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
     # A successful "login" or "logout" changes the saved credentials
     if config.saved_at() != saved_at:
         saved = config.load()
-        state.url = saved.get('url', state.url)
         state.token = saved.get('token')
+        if state.token:  # "login": use its server. "logout" keeps the session one
+            state.url = saved.get('url', state.url)
         state.username = state.password = state.api_key = None
         state.clear_tenant()  # The new user may not be a superuser
     return True

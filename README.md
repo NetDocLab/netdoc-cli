@@ -37,7 +37,7 @@ They come before the command: `netdoc [OPTIONS] COMMAND`.
 | `--token`, `--api-key KEY` | API key |
 | `--username NAME` | Log in with username and password |
 | `--password TEXT` | Visible to other users of the host: prefer the variable or the prompt |
-| `--timeout SECONDS` | Request timeout: 30 by default, 300 for `import` |
+| `--timeout SECONDS` | Request timeout, up to 86400: 30 by default, 300 for `import` |
 | `--insecure` | Do not verify the TLS certificate |
 | `--tenant NAME_OR_ID` | Act on a tenant, superusers only (env `NETDOC_TENANT`) |
 | `-o`, `--output table\|json` | Output format |
@@ -163,6 +163,9 @@ file and closes the job.
 - A device on which the collector failed is pushed with its logs only. The job is
   closed as failed when no device has data.
 - `--tenant` does not apply: a collector works on its own tenant.
+- Ctrl-C, `SIGTERM` and `SIGHUP` close the job as cancelled. A killed process
+  (`SIGKILL`, power loss) or a lost connection can leave it open: no new discovery
+  can be created until the backend closes it, and `discoveries cancel` is not enough.
 
 ## Tenant impersonation (superusers)
 

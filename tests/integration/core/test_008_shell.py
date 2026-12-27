@@ -2,6 +2,7 @@
 
 from prompt_toolkit.document import Document
 
+from netdoc_cli import config
 from netdoc_cli.main import cli
 from netdoc_cli.shell import NetDocCompleter, SafeHistory, execute
 from netdoc_cli.state import State
@@ -47,6 +48,8 @@ def test_secrets_stay_out_of_the_history(tmp_path):
     history.store_string('credentials create --ask-password')
     history.store_string('users update 1 --data \'{"password": "abc"}\'')
     history.store_string('credentials create --data \'{"label": "l", "Secret":"abc"}\'')
+    history.store_string('users update 1 --data "{\\"password\\": \\"abc\\"}"')
+    history.store_string('"--token" abc sites list')
     text = (tmp_path / 'history').read_text()
     assert 'abc' not in text
     assert '--ask-password' in text
@@ -95,3 +98,12 @@ def test_tenant_completion(superuser, tenant):
 def test_tenant_completion_is_empty_for_other_users(admin):
     completer = NetDocCompleter(cli, [], State(url=admin.url, token=admin.token))
     assert completions(completer, 'use tenant ') == []
+
+
+def test_logout_keeps_the_session_server(admin):
+    config.save({'url': 'https://other.test', 'token': 'saved'})
+    state = State(url=admin.url, token=admin.token)
+
+    execute(cli, state, [], 'logout')
+
+    assert (state.url, state.token) == (admin.url, None)

@@ -64,6 +64,8 @@ def render(
 ) -> None:
     if fmt == 'json':
         text = json.dumps(data, indent=2, ensure_ascii=False)
+        # json.dumps leaves DEL and C1 characters as they are: they can drive the terminal
+        text = re.sub(r'[\x7f-\x9f]', lambda match: f'\\u{ord(match[0]):04x}', text)
         if color:
             text = highlight(text, JsonLexer(), TerminalFormatter()).rstrip('\n')
         click.echo(text, color=color)

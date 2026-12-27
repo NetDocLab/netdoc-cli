@@ -16,7 +16,7 @@ from netdoc_cli.state import State
 _TYPES: dict[str, click.ParamType] = {'integer': click.INT, 'number': click.FLOAT}
 
 
-def _option(field: dict[str, Any], dest: str, *, required: bool) -> click.Option:
+def _option(field: dict[str, Any], dest: str, *, required: bool, nullable: bool) -> click.Option:
     flag = '--' + '-'.join(part for part in field['name'].lower().split('_') if part)
     if field.get('hidden_input'):
         return click.Option(
@@ -26,7 +26,8 @@ def _option(field: dict[str, Any], dest: str, *, required: bool) -> click.Option
         return click.Option([f'{flag}/--no-{flag[2:]}', dest], default=None)
     kind: click.ParamType | None = None
     if field.get('enum'):
-        kind = click.Choice([str(v) for v in field['enum']])
+        choices = [str(v) for v in field['enum']]
+        kind = click.Choice([*choices, 'null'] if nullable else choices)
     # Nullable fields are parsed later, so that the literal "null" is accepted
     if kind is None and not field.get('nullable'):
         kind = _TYPES.get(field['type'])
@@ -146,7 +147,8 @@ def build_command(op: dict[str, Any]) -> click.Command:
         for index, field in enumerate(op[key]):
             # Body requirements are checked after merging --data
             required = key == 'query_params' and field.get('required', False)
-            option = _option(field, f'{prefix}{index}', required=required)
+            nullable = key == 'body_fields' and field.get('nullable', False)
+            option = _option(field, f'{prefix}{index}', required=required, nullable=nullable)
             if clash := used.intersection(option.opts):
                 raise ValueError(f'{op["resource"]} {op["command"]}: option clash {clash}')
             used.update(option.opts)

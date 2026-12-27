@@ -16,3 +16,12 @@ def test_canonical_device_lifecycle(admin):
     assert updated['label'] == 'r2'
     admin.run('canonical-devices', 'delete', device['id'], '--yes')
     assert admin.run('canonical-devices', 'list')['count'] == 0
+
+
+def test_choice_can_be_cleared(admin):
+    args = ('canonical-devices', 'create', '--label', 'r1', '--identifiers', '{"hostname": "r1"}')
+    device = admin.run(*args, '--icon', 'router')
+
+    updated = admin.run('canonical-devices', 'update', device['id'], '--icon', 'null')
+
+    assert updated['icon'] is None

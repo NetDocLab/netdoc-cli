@@ -69,6 +69,8 @@ def _call[T](function: Callable[[], T]) -> T:
         raise ApiError(f'Connection failed: {exc}', EXIT_CONNECTION) from exc
     except pydantic.ValidationError as exc:
         raise ApiError(f'Unexpected response, netdoc-sdk may be outdated:\n{exc}') from exc
+    except UnicodeEncodeError as exc:  # A ValueError: nothing reached the server
+        raise ApiError('Invalid characters in the API key, tenant or data') from exc
     except ValueError as exc:
         raise ApiError('The server did not return valid JSON: check the URL') from exc
 
