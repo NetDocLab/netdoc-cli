@@ -4,16 +4,11 @@ import pytest
 
 from netdoc_cli._generated_operations import OPERATIONS
 
-from ..data import (
-    PARSED_SHOW_INTERFACES,
-    PARSED_SHOW_VERSION,
-    RAW_SHOW_INTERFACES,
-    RAW_SHOW_VERSION,
-)
+from ..data import RAW_PAYLOAD
 
 
 @pytest.fixture
-def discovery(admin, collector):
+def discovery(admin, active_collector):
     """Run one discovery, the SDK playing the collector."""
     site = admin.run('sites', 'create', '--name', 'test-site')
     canonical = admin.run(
@@ -29,28 +24,19 @@ def discovery(admin, collector):
         '--site',
         site['id'],
     )
-    registered = collector.collectors_heartbeat(name='collector@host', version='0.1.0')
-    admin.run('collectors', 'update', registered.id, '--is-active')
     run = admin.run('discoveries', 'create')
 
-    job = collector.discovery_jobs_claim()
-    collector.discovery_jobs_push_discovered_device(
+    job = active_collector.discovery_jobs_claim()
+    active_collector.discovery_jobs_push_discovered_device(
         id=job.id,
         claim_token=job.claim_token,
         canonical_device=canonical['id'],
         idempotency_key=job.idempotency_key,
-        raw_payload={
-            'raw_outputs': {
-                'show version': RAW_SHOW_VERSION,
-                'show interfaces': RAW_SHOW_INTERFACES,
-            },
-            'parsed_outputs': {
-                'show version': PARSED_SHOW_VERSION,
-                'show interfaces': PARSED_SHOW_INTERFACES,
-            },
-        },
+        raw_payload=RAW_PAYLOAD,
     )
-    collector.discovery_jobs_complete(id=job.id, claim_token=job.claim_token, status='completed')
+    active_collector.discovery_jobs_complete(
+        id=job.id, claim_token=job.claim_token, status='completed'
+    )
     return {'run': run['id'], 'job': job.id}
 
 

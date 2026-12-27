@@ -68,11 +68,12 @@ def test_error_messages_cannot_drive_the_terminal(superuser):
 
 def test_outdated_response_is_reported():
     # A real backend cannot be made to answer with missing fields
-    transport = httpx.MockTransport(lambda _: httpx.Response(200, json={'id': '1'}))
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json={'id': 'secret-value'}))
     state = State(url='https://netdoc.test', token='t', transport=transport)
     result = CliRunner().invoke(cli, ['sites', 'get', '1'], obj=state)
     assert result.exit_code == 1
     assert 'netdoc-sdk may be outdated' in result.output
+    assert 'secret-value' not in result.output
 
 
 def test_json_output_cannot_drive_the_terminal(admin):
@@ -100,3 +101,10 @@ def test_api_key_with_invalid_characters(live_server, transactional_db):
     result = Netdoc(live_server.url, 't\u00f2ken').invoke('sites', 'list')
     assert result.exit_code == 1, result.exception
     assert 'Invalid characters' in result.output
+
+
+def test_login_to_an_unreachable_server_saves_nothing():
+    result = Netdoc('http://127.0.0.1:9', 'token').invoke('login')
+
+    assert result.exit_code == 6, result.output
+    assert not (config.config_dir() / 'config.json').exists()

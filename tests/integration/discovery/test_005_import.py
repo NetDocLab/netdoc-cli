@@ -5,26 +5,13 @@ import signal
 
 import click
 import pytest
+from netdoc_sdk.client import NetDocSyncClient
 
 from netdoc_cli.client import Client
 
-from ..data import (
-    PARSED_SHOW_INTERFACES,
-    PARSED_SHOW_VERSION,
-    RAW_SHOW_INTERFACES,
-    RAW_SHOW_VERSION,
-)
+from ..conftest import Netdoc
+from ..data import RAW_PAYLOAD
 
-RAW_PAYLOAD = {
-    'raw_outputs': {
-        'show version': RAW_SHOW_VERSION,
-        'show interfaces': RAW_SHOW_INTERFACES,
-    },
-    'parsed_outputs': {
-        'show version': PARSED_SHOW_VERSION,
-        'show interfaces': PARSED_SHOW_INTERFACES,
-    },
-}
 # Log entry with every key written by netdoc-collector, null values included
 LOG = {
     'level': 'INFO',
@@ -79,6 +66,15 @@ def known_device(admin, credential):
         '--credential',
         credential,
     )['id']
+
+
+@pytest.fixture
+def default_signals():
+    """The signal tests must not depend on the caller, as when run under nohup."""
+    previous = {s: signal.signal(s, signal.SIG_DFL) for s in (signal.SIGHUP, signal.SIGTERM)}
+    yield
+    for signum, handler in previous.items():
+        signal.signal(signum, handler)
 
 
 def activate(admin, importer, snapshot, *options):
@@ -228,7 +224,7 @@ def test_job_left_open_is_reported(admin, importer, known_device, tmp_path, monk
     ids=['sigint', 'sighup', 'sigterm'],
 )
 def test_interruption_closes_the_job(
-    admin, importer, known_device, tmp_path, monkeypatch, signum, exit_code
+    admin, importer, known_device, default_signals, tmp_path, monkeypatch, signum, exit_code
 ):
     write_meta(tmp_path, 'r1', canonical_device=known_device)
     activate(admin, importer, tmp_path)
@@ -245,3 +241,83 @@ def test_interruption_closes_the_job(
 
     assert result.exit_code == exit_code, result.output
     assert admin.run('discoveries', 'get', run['id'])['status'] == 'cancelled'
+
+
+@pytest.mark.parametrize('signum', [signal.SIGHUP, signal.SIGTERM], ids=['sighup', 'sigterm'])
+def test_signal_while_closing_does_not_leave_the_job_open(
+    admin, importer, known_device, default_signals, tmp_path, monkeypatch, signum
+):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    activate(admin, importer, tmp_path)
+    run = admin.run('discoveries', 'create')
+    original = Client.call
+
+    def signalled(self, method, *args, **kwargs):
+        if method == 'discovery_jobs_complete':
+            signal.raise_signal(signum)
+        return original(self, method, *args, **kwargs)
+
+    monkeypatch.setattr(Client, 'call', signalled)
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 0, result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'completed'
+
+
+def test_job_without_any_data_is_failed(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device, raw_payload=None)
+    activate(admin, importer, tmp_path)
+    run = admin.run('discoveries', 'create')
+
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 0, result.output
+    assert 'closed as failed' in result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'failed'
+
+
+def test_discovery_cancelled_during_the_import(
+    live_server, admin, importer, known_device, tmp_path, monkeypatch
+):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+    activate(admin, importer, tmp_path)
+    run = admin.run('discoveries', 'create')
+    original = Client.call
+
+    def cancelled_first(self, method, *args, **kwargs):
+        if method == 'discovery_jobs_push_discovered_device':
+            with NetDocSyncClient(live_server.url, admin.token) as client:
+                client.discoveries_cancel(run['id'])
+        return original(self, method, *args, **kwargs)
+
+    monkeypatch.setattr(Client, 'call', cancelled_first)
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 1, result.output
+    assert 'cancelled on the server' in result.output
+    assert admin.run('discoveries', 'get', run['id'])['status'] == 'cancelled'
+
+
+def test_dry_run_of_valid_files_contacts_nobody(admin, importer, known_device, tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device=known_device)
+
+    result = importer.invoke('import', str(tmp_path), '--dry-run')
+
+    assert result.exit_code == 0, result.output
+    assert '1 valid, 0 invalid' in result.output
+    assert admin.run('collectors', 'list')['count'] == 0
+
+
+def test_directory_without_metadata_files(importer, tmp_path):
+    result = importer.invoke('import', str(tmp_path))
+
+    assert result.exit_code == 2, result.output
+    assert 'No *-meta.json files found' in result.output
+
+
+def test_import_to_an_unreachable_server(tmp_path):
+    write_meta(tmp_path, 'r1', canonical_device='x')
+
+    result = Netdoc('http://127.0.0.1:9', 'token').invoke('import', str(tmp_path))
+
+    assert result.exit_code == 6, result.output

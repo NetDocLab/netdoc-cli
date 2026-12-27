@@ -170,3 +170,14 @@ PARSED_SHOW_INTERFACES = [
         'vlan_id_outer': '',
     },
 ]
+
+RAW_PAYLOAD = {
+    'raw_outputs': {
+        'show version': RAW_SHOW_VERSION,
+        'show interfaces': RAW_SHOW_INTERFACES,
+    },
+    'parsed_outputs': {
+        'show version': PARSED_SHOW_VERSION,
+        'show interfaces': PARSED_SHOW_INTERFACES,
+    },
+}

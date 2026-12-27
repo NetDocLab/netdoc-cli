@@ -50,7 +50,8 @@ def test_contexts_keep_options_local_to_the_line(admin, capsys):
 
     execute(cli, state, context, 'sites')
     execute(cli, state, context, 'list -o json')
-    assert json.loads(capsys.readouterr().out)['count'] == 1
+    names = [site['name'] for site in json.loads(capsys.readouterr().out)['results']]
+    assert 'test-site' in names
     execute(cli, state, context, 'list')
     assert 'site_type' in capsys.readouterr().out  # Back to a table
     assert state.output == 'table'

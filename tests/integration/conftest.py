@@ -123,3 +123,22 @@ def collector(live_server, admin) -> NetDocSyncClient:
     return NetDocSyncClient.from_credentials(
         base_url=live_server.url, username='conftest-collector', password=PASSWORD
     )
+
+
+@pytest.fixture
+def active_collector(admin, collector):
+    """The SDK collector, registered and enabled: ready to receive jobs."""
+    registered = collector.collectors_heartbeat(name='collector@host', version='0.1.0')
+    admin.run('collectors', 'update', registered.id, '--is-active')
+    return collector
+
+
+@pytest.fixture
+def operator(live_server, tenant):
+    return _make_netdoc(
+        live_server,
+        'conftest-operator',
+        tenant=tenant,
+        role='operator',
+        email='operator@example.com',
+    )
