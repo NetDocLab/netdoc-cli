@@ -1,3 +1,4 @@
+# Lint, documentation, tests and security scan of every pull request.
 name: Tests (CI)
 env:
   PYTHON_VERSION: 3.12
@@ -34,7 +35,7 @@ jobs:
         with:
           repository: NetDocLab/netdoc
           path: netdoc
-          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          # Personal access token with read access to the private backend
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
           # Do not leave the token in .git/config, readable by the code under test
           persist-credentials: false
@@ -81,7 +82,7 @@ jobs:
         with:
           repository: NetDocLab/netdoc
           path: netdoc
-          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          # Personal access token with read access to the private backend
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
           # Do not leave the token in .git/config, readable by the code under test
           persist-credentials: false
@@ -138,7 +139,7 @@ jobs:
         with:
           repository: NetDocLab/netdoc
           path: netdoc
-          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          # Personal access token with read access to the private backend
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
           # Do not leave the token in .git/config, readable by the code under test
           persist-credentials: false

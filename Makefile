@@ -1,4 +1,4 @@
-# Makefile
+# Development tasks of netdoc-cli, used locally and by the CI pipeline.
 .PHONY: all install update lint unit-test integration-test test doc
 
 ifeq ($(CI),true)

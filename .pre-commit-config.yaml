@@ -1,3 +1,4 @@
+# Checks run by "make lint" on all files.
 # Global excludes: apply to every hook unless overridden at hook level.
 # Keep in sync with [tool.ruff] exclude in pyproject.toml.
 exclude: >-
@@ -38,10 +39,8 @@ repos:
         args: [-conf, .yamlfmt]
         exclude: .pre-commit-config.yaml
   # --------------------------------------------------------------------------
-  # Python formatting + linting (single tool, replaces black + flake8 + pyupgrade)
-  # - ruff-format: drop-in replacement for black (respects pyproject.toml config)
-  # - ruff check:  covers flake8 (E/F/W), isort (I), pyupgrade (UP), bugbear (B)
-  #                and more — all configured in [tool.ruff.lint] in pyproject.toml
+  # Python linting, configured in [tool.ruff] in pyproject.toml.
+  # Formatting is checked by "make lint".
   # --------------------------------------------------------------------------
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.13

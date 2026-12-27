@@ -1,3 +1,4 @@
+# Markdown lint rules, applied by pre-commit.
 # MD013 - Line length
 MD013:
   heading_line_length: 80
