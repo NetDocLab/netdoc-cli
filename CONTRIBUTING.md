@@ -96,6 +96,10 @@ The integration tests then run in the pipeline only.
 
 API calls go through netdoc-sdk, using its typed methods. Do not add HTTP calls,
 authentication or retry logic to the CLI. Write code comments in English.
+Every module, class, method and function, tests included, has a docstring; other
+files start with a comment where the format allows it. One line saying what it is
+for is usually enough: add the reason only when it is not obvious, and do not
+repeat the code.
 
 ---
 
