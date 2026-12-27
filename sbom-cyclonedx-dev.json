@@ -6837,12 +6837,6 @@
         }
       ],
       "name": "cryptography",
-      "properties": [
-        {
-          "name": "cdx:poetry:group",
-          "value": "dev"
-        }
-      ],
       "purl": "pkg:pypi/cryptography@50.0.2",
       "type": "library",
       "version": "50.0.2"
@@ -13925,10 +13919,6 @@
       ],
       "name": "psycopg",
       "properties": [
-        {
-          "name": "cdx:poetry:group",
-          "value": "dev"
-        },
         {
           "name": "cdx:python:package:required-extra",
           "value": "binary"
@@ -21090,7 +21080,6 @@
     },
     {
       "dependsOn": [
-        "cryptography@50.0.2",
         "cyclonedx-bom@7.6.0",
         "djangorestframework@3.18.2",
         "mkdocs-material@9.8.3",
@@ -21099,7 +21088,6 @@
         "netdoc-sdk@0.8.2",
         "netdoc@0.7.2",
         "pre-commit@4.7.0",
-        "psycopg@3.3.11",
         "pydantic@2.14.4",
         "pytest-cov@7.1.0",
         "pytest-django@4.14.0",
@@ -21413,7 +21401,7 @@
       "name": "netdoc-cli",
       "type": "application"
     },
-    "timestamp": "2026-12-27T07:28:27.227908+00:00",
+    "timestamp": "2026-12-27T07:29:15.091638+00:00",
     "tools": {
       "components": [
         {
@@ -21517,7 +21505,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:ff9208b2-ff48-4a21-9db7-86683bd83454",
+  "serialNumber": "urn:uuid:a3c11325-fff7-43c3-810c-1c9b6d653939",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
