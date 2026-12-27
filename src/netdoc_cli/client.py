@@ -68,7 +68,10 @@ def _call[T](function: Callable[[], T]) -> T:
     except httpx.HTTPError as exc:
         raise ApiError(f'Connection failed: {exc}', EXIT_CONNECTION) from exc
     except pydantic.ValidationError as exc:
-        raise ApiError(f'Unexpected response, netdoc-sdk may be outdated:\n{exc}') from exc
+        # Without the input values: a response can hold tokens and device passwords
+        errors = exc.errors(include_input=False, include_url=False)
+        details = '\n'.join(f'{".".join(map(str, e["loc"]))}: {e["msg"]}' for e in errors)
+        raise ApiError(f'Unexpected response, netdoc-sdk may be outdated:\n{details}') from exc
     except UnicodeEncodeError as exc:  # A ValueError: nothing reached the server
         raise ApiError('Invalid characters in the API key, tenant or data') from exc
     except ValueError as exc:
