@@ -82,6 +82,7 @@ def find_meta_files(path: Path) -> list[Path]:
 
 
 def _reject_constant(value: str) -> None:
+    """Refuse NaN and Infinity, which Python would accept."""
     raise ValueError(f'{value} is not valid JSON')
 
 
@@ -137,6 +138,7 @@ def _claim_job(collector: Client, name: str) -> dict[str, Any]:
 
 
 def _ignore_stop_signals() -> None:
+    """Ignore the signals asking the process to stop."""
     for signum in _STOP_SIGNALS:
         signal.signal(signum, signal.SIG_IGN)
 
@@ -148,6 +150,7 @@ def _exit_on_signals() -> Iterator[None]:
     signals = [signum for signum in _STOP_SIGNALS if signal.getsignal(signum) != signal.SIG_IGN]
 
     def terminate(signum: int, _frame: object) -> None:
+        """Exit with the conventional code of the signal."""
         _ignore_stop_signals()  # A second signal must not interrupt the closing request
         sys.exit(128 + signum)
 

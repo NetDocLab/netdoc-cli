@@ -51,7 +51,10 @@ SECRET_FIELDS = {'password', 'secret'}
 
 
 class Spec:
+    """The parts of the OpenAPI document needed to build the options."""
+
     def __init__(self, data: dict[str, Any]) -> None:
+        """Keep the named schemas, to resolve the references."""
         self.schemas: dict[str, Any] = data.get('components', {}).get('schemas', {})
 
     def resolve(self, schema: dict[str, Any]) -> dict[str, Any]:
@@ -93,6 +96,7 @@ class Spec:
         return field
 
     def is_paginated(self, operation: dict[str, Any]) -> bool:
+        """Tell whether the operation returns pages of results."""
         content = operation['responses'].get('200', {}).get('content', {})
         schema = content.get('application/json', {}).get('schema')
         if not schema:
@@ -174,6 +178,7 @@ def command_name(operation_id: str, resource: str, path: str) -> str:
 def build_operation(
     spec: Spec, method: str, path: str, operation: dict, methods: dict
 ) -> dict[str, Any]:
+    """Return the metadata of one command."""
     resource = path.removeprefix(API_PREFIX).split('/')[0]
     path_params, query_params = [], []
     for param in operation.get('parameters', []):
@@ -216,6 +221,7 @@ def build_operation(
 
 
 def build_operations(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the metadata of all commands, sorted by resource and name."""
     spec = Spec(data)
     methods = sdk_methods()
     operations = [
@@ -236,9 +242,11 @@ def build_operations(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def render_operations(operations: list[dict[str, Any]]) -> str:
+    """Return the source of the generated Python module."""
     source = (
         '# GENERATED FILE - do not edit manually.\n'
         '# Run: python update_data.py\n\n'
+        '"""Metadata of the CLI commands, one entry per API operation."""\n\n'
         f'OPERATIONS = {pprint.pformat(operations, width=96, sort_dicts=False)}\n'
     )
     # Format as the committed file, or --check would always report it as outdated
@@ -280,6 +288,7 @@ def describe_options(operation: dict[str, Any]) -> str:
 
 
 def render_reference(operations: list[dict[str, Any]]) -> str:
+    """Return the Markdown page listing all commands."""
     lines = [
         '<!-- GENERATED FILE - run: python update_data.py -->',
         '',
@@ -308,6 +317,7 @@ def render_reference(operations: list[dict[str, Any]]) -> str:
 
 
 def main() -> int:
+    """Write the generated files, or check that they are up to date."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--spec', type=Path, default=DEFAULT_SPEC, help='openapi.yaml path')
     parser.add_argument('--check', action='store_true', help='fail if files are outdated')

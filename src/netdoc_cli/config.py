@@ -23,6 +23,8 @@ MAX_TIMEOUT = 86400  # One day: much larger values overflow the socket timeout
 
 @dataclass
 class Settings:
+    """Connection settings, merged from all the sources."""
+
     url: str | None = None
     token: str | None = None  # API key given explicitly, or saved by "login"
     username: str | None = None
@@ -33,6 +35,7 @@ class Settings:
 
 
 def from_env() -> dict[str, str]:
+    """Return the settings given by NETDOC_* variables."""
     names = {key: f'NETDOC_{key.upper()}' for key in SETTING_NAMES}
     return {key: os.environ[name] for key, name in names.items() if os.environ.get(name)}
 
@@ -59,10 +62,12 @@ def from_file(path: str | None) -> dict[str, Any]:
 
 
 def _first(layers: tuple[dict, ...], key: str) -> Any:
+    """Return the first non empty value of a setting, by priority."""
     return next((layer[key] for layer in layers if layer.get(key) not in (None, '')), None)
 
 
 def _is_true(value: Any) -> bool:
+    """Read a boolean written as text in a variable or file."""
     return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
 
 
@@ -122,6 +127,7 @@ def resolve(options: dict[str, Any], path: str | None = None) -> Settings:
 
 
 def config_dir() -> Path:
+    """Return the directory of the saved login and history."""
     base = os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config'
     return Path(base) / 'netdoc'
 
@@ -153,6 +159,7 @@ def load() -> dict[str, str]:
 
 
 def save(data: dict[str, str]) -> Path:
+    """Write the saved login and return the file path."""
     path = config_dir() / 'config.json'
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

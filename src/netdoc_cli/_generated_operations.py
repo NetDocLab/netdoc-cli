@@ -1,6 +1,8 @@
 # GENERATED FILE - do not edit manually.
 # Run: python update_data.py
 
+"""Metadata of the CLI commands, one entry per API operation."""
+
 OPERATIONS = [
     {
         'resource': 'arp-entries',

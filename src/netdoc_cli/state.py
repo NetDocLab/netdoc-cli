@@ -13,6 +13,7 @@ from netdoc_cli.client import EXIT_NOT_FOUND, ApiError, Client, login
 
 
 def _is_uuid(value: str) -> bool:
+    """Tell whether the value is a UUID."""
     try:
         UUID(value)
     except ValueError:
@@ -22,6 +23,8 @@ def _is_uuid(value: str) -> bool:
 
 @dataclass
 class State:
+    """Connection, tenant and output settings of the running CLI."""
+
     url: str | None = None
     token: str | None = None  # Token in use
     username: str | None = None  # Used to obtain a token when there is none
@@ -43,6 +46,7 @@ class State:
         return {**options, **overrides}
 
     def require_url(self) -> str:
+        """Return the server URL, failing if there is none."""
         if not self.url:
             raise click.UsageError(
                 'No server URL: use --url, NETDOC_URL, --config or "netdoc login"'
@@ -94,9 +98,11 @@ class State:
         return sorted(item['name'] for item in tenants if item.get('is_active') is not False)
 
     def clear_tenant(self) -> None:
+        """Stop impersonating."""
         self.tenant = self.tenant_name = None
 
     def _client(self, tenant: str | None) -> Client:
+        """Return an authenticated client, acting on the given tenant."""
         url = self.require_url()
         self.authenticate()
         return Client(url, self.token, **self.options(tenant_id=tenant))

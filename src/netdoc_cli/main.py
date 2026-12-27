@@ -156,4 +156,5 @@ register(cli)
 
 
 def main() -> None:
+    """Entry point of the "netdoc" script."""
     cli(prog_name='netdoc')

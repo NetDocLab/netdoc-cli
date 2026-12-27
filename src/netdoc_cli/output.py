@@ -21,6 +21,7 @@ _CONTROL_CHARS = re.compile(r'[\x00-\x1f\x7f-\x9f]')
 
 
 def use_color(no_color: bool) -> bool:
+    """Color only on a terminal, unless disabled by option or NO_COLOR."""
     return not no_color and 'NO_COLOR' not in os.environ and sys.stdout.isatty()
 
 
@@ -30,6 +31,7 @@ def safe_text(value: object) -> str:
 
 
 def _cell(value: Any, width: int | None = MAX_CELL) -> str:
+    """Format one value as a table cell, truncated to the width."""
     if value is None:
         return '-'
     if isinstance(value, bool):
@@ -43,6 +45,7 @@ def _cell(value: Any, width: int | None = MAX_CELL) -> str:
 
 
 def _table(rows: list[Any], columns: list[str] | None) -> str:
+    """Format a list as a table, choosing the columns if not given."""
     if not rows:
         return 'No results'
     if not all(isinstance(row, dict) for row in rows):
@@ -67,6 +70,7 @@ def render(
     columns: list[str] | None = None,
     color: bool = False,
 ) -> None:
+    """Print the data as JSON or as a table."""
     if fmt == 'json':
         text = json.dumps(data, indent=2, ensure_ascii=False)
         # json.dumps leaves DEL and C1 characters as they are: they can drive the terminal

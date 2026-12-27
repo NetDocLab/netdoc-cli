@@ -42,6 +42,7 @@ class SafeHistory(FileHistory):
 
     @override
     def store_string(self, string: str) -> None:
+        """Save the line, unless it holds a secret."""
         # Also check the words as the command receives them, without quotes and escapes
         try:
             words = ' '.join(shlex.split(string))
@@ -56,6 +57,7 @@ class NetDocCompleter(Completer):
     """Reuse the Click completion engine used by bash, zsh and fish."""
 
     def __init__(self, cli: click.Group, context: list[str], state: State) -> None:
+        """Complete the commands of the current context."""
         self.engine = ShellComplete(cli, {}, 'netdoc', '_NETDOC_COMPLETE')
         self.context = context
         self.state = state
@@ -64,6 +66,7 @@ class NetDocCompleter(Completer):
         self._tenants_time = 0.0
 
     def _tenant_names(self) -> list[str]:
+        """Return the tenant names, cached for a short time."""
         if not self.state.token:  # Never ask for a password while completing
             return []
         key = (self.state.url, self.state.token)
@@ -77,6 +80,7 @@ class NetDocCompleter(Completer):
         return self._tenants
 
     def _complete_tenant(self, typed: str):
+        """Complete the name after "use tenant"."""
         # Names may contain spaces: match the whole rest of the line
         prefix = typed.lstrip('\'"').lower()
         for name in self._tenant_names():
@@ -85,6 +89,7 @@ class NetDocCompleter(Completer):
 
     @override
     def get_completions(self, document, complete_event):
+        """Yield the completions of the text before the cursor."""
         text = document.text_before_cursor
         if match := _USE_TENANT.match(text):
             yield from self._complete_tenant(text[match.end() :])
@@ -177,6 +182,7 @@ def execute(cli: click.Group, state: State, context: list[str], line: str) -> bo
 
 
 def prompt_text(state: State, context: list[str]) -> str:
+    """Return the prompt, showing the tenant and the context."""
     tenant = state.tenant_name or state.tenant
     text = f'netdoc[{tenant}]' if tenant else 'netdoc'
     if context:
@@ -198,16 +204,19 @@ def _open_history() -> History:
 
 
 def run_shell(cli: click.Group, state: State) -> None:
+    """Read and run lines until the user quits."""
     context: list[str] = []
     bindings = KeyBindings()
 
     @Condition
     def at_word_start() -> bool:
+        """Tell whether "?" asks for help instead of being typed."""
         text = session.default_buffer.document.text_before_cursor
         return not text or text[-1].isspace()
 
     @bindings.add('?', filter=at_word_start)
     def _help(event) -> None:
+        """Show the help of the line, keeping what was typed."""
         args = event.current_buffer.text.split()
         run_in_terminal(lambda: show_help(cli, context + args))
 
