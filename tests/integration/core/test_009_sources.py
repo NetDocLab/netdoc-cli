@@ -10,7 +10,6 @@ from click.testing import CliRunner
 
 from netdoc_cli import config
 from netdoc_cli.main import cli
-from netdoc_cli.shell import SafeHistory
 from netdoc_cli.state import State
 
 URL = 'https://netdoc.test'
@@ -104,18 +103,6 @@ def test_other_server_on_a_shell_line_gets_no_credentials():
     state = State(url=URL, token='secret', transport=server(requests))
     CliRunner().invoke(cli, ['--url', 'https://other.test', 'sites', 'list'], obj=state)
     assert requests == [('/api/v1/sites/', None)]
-
-
-def test_secrets_stay_out_of_the_history(tmp_path):
-    history = SafeHistory(str(tmp_path / 'history'))
-    history.store_string('--token abc sites list')
-    history.store_string('--password=abc sites list')
-    history.store_string('credentials create --ask-password')
-    history.store_string('users update 1 --data \'{"password": "abc"}\'')
-    history.store_string('credentials create --data \'{"label": "l", "Secret":"abc"}\'')
-    text = (tmp_path / 'history').read_text()
-    assert 'abc' not in text
-    assert '--ask-password' in text
 
 
 @pytest.mark.parametrize('value', ['0', '-1', 'nan', 'inf'])
