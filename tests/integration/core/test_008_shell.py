@@ -2,11 +2,14 @@
 
 import json
 
+from prompt_toolkit.application import create_app_session
 from prompt_toolkit.document import Document
+from prompt_toolkit.input import create_pipe_input
+from prompt_toolkit.output import DummyOutput
 
 from netdoc_cli import config
 from netdoc_cli.main import cli
-from netdoc_cli.shell import NetDocCompleter, execute, prompt_text
+from netdoc_cli.shell import NetDocCompleter, execute, prompt_text, run_shell
 from netdoc_cli.state import State
 
 from ..conftest import PASSWORD
@@ -101,3 +104,21 @@ def test_logout_keeps_the_session_server(admin):
     execute(cli, state, [], 'logout')
 
     assert (state.url, state.token) == (admin.url, None)
+
+
+def test_session_logs_in_once_and_selects_the_tenant(superuser, admin, capsys):
+    admin.run('sites', 'create', '--name', 'test-site')
+    state = State(
+        url=admin.url,
+        username='conftest-superuser',
+        password=PASSWORD,
+        tenant='conftest-tenant',
+    )
+
+    with create_pipe_input() as pipe, create_app_session(input=pipe, output=DummyOutput()):
+        pipe.send_text('sites list\nexit\n')
+        run_shell(cli, state)
+
+    assert 'test-site' in capsys.readouterr().out
+    assert state.token
+    assert state.tenant_name == 'conftest-tenant'
