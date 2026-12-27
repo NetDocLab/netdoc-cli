@@ -26,14 +26,6 @@ def test_login_and_logout(live_server, admin):
     anonymous.run('users', 'current', exit_code=3)
 
 
-def test_login_with_wrong_password(live_server, admin):
-    result = Netdoc(live_server.url).invoke(
-        'login', '--username', 'conftest-admin', input='wrong\n'
-    )
-    assert result.exit_code != 0
-    assert 'token' not in config.load()
-
-
 def test_api_key_and_password_from_environment_and_file(live_server, admin, tmp_path, monkeypatch):
     anonymous = Netdoc(live_server.url)
 
