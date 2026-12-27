@@ -10,7 +10,6 @@ Built-ins:
 
 from __future__ import annotations
 
-import os
 import re
 import shlex
 import time
@@ -22,7 +21,7 @@ from prompt_toolkit import PromptSession
 from prompt_toolkit.application import run_in_terminal
 from prompt_toolkit.completion import Completer, Completion, ThreadedCompleter
 from prompt_toolkit.filters import Condition
-from prompt_toolkit.history import FileHistory
+from prompt_toolkit.history import FileHistory, History, InMemoryHistory
 from prompt_toolkit.key_binding import KeyBindings
 
 from netdoc_cli import config
@@ -185,6 +184,19 @@ def prompt_text(state: State, context: list[str]) -> str:
     return f'{text}> '
 
 
+def _open_history() -> History:
+    """Return the history file, readable by its owner only."""
+    path = config.config_dir() / 'history'
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.touch(mode=0o600)
+        path.chmod(0o600)  # Also fix a file created by an older version
+    except OSError as exc:
+        click.echo(f'Warning: history not saved, cannot write {path}: {exc.strerror}', err=True)
+        return InMemoryHistory()
+    return SafeHistory(str(path))
+
+
 def run_shell(cli: click.Group, state: State) -> None:
     context: list[str] = []
     bindings = KeyBindings()
@@ -199,12 +211,8 @@ def run_shell(cli: click.Group, state: State) -> None:
         args = event.current_buffer.text.split()
         run_in_terminal(lambda: show_help(cli, context + args))
 
-    os.makedirs(config.config_dir(), mode=0o700, exist_ok=True)
-    history = config.config_dir() / 'history'
-    history.touch(mode=0o600)
-    history.chmod(0o600)  # Also fix a file created by an older version
     session: PromptSession = PromptSession(
-        history=SafeHistory(str(history)),
+        history=_open_history(),
         # Tenant names come from the API: never block typing while loading them
         completer=ThreadedCompleter(NetDocCompleter(cli, context, state)),
         complete_while_typing=True,
