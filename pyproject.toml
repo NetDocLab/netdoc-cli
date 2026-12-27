@@ -68,10 +68,8 @@ pytest-cov = ">=4.1"
 pytest-env = "^1.6.0"
 
 # Testing (integration tests)
-djangorestframework = ">=3.14,<4.0"
 netdoc = {path = "../netdoc", develop = true}
 netdoc-sdk = {path = "../netdoc-sdk", develop = true}
-pydantic = {extras = ["email"], version = "^2.13.4"}
 pytest-django = "^4.12.0"
 
 # Code quality

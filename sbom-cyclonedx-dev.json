@@ -7073,12 +7073,6 @@
         }
       ],
       "name": "djangorestframework",
-      "properties": [
-        {
-          "name": "cdx:poetry:group",
-          "value": "dev"
-        }
-      ],
       "purl": "pkg:pypi/djangorestframework@3.18.2",
       "type": "library",
       "version": "3.18.2"
@@ -14794,10 +14788,6 @@
       "name": "pydantic",
       "properties": [
         {
-          "name": "cdx:poetry:group",
-          "value": "dev"
-        },
-        {
           "name": "cdx:python:package:required-extra",
           "value": "email"
         }
@@ -21081,14 +21071,12 @@
     {
       "dependsOn": [
         "cyclonedx-bom@7.6.0",
-        "djangorestframework@3.18.2",
         "mkdocs-material@9.8.3",
         "mkdocs@1.6.1",
         "mypy@2.5.0",
         "netdoc-sdk@0.8.2",
         "netdoc@0.7.2",
         "pre-commit@4.7.0",
-        "pydantic@2.14.4",
         "pytest-cov@7.1.0",
         "pytest-django@4.14.0",
         "pytest-env@1.11.2",
@@ -21401,7 +21389,7 @@
       "name": "netdoc-cli",
       "type": "application"
     },
-    "timestamp": "2026-12-27T07:40:23.034618+00:00",
+    "timestamp": "2026-12-27T16:54:08.478318+00:00",
     "tools": {
       "components": [
         {
@@ -21505,7 +21493,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:9624f6a2-344d-4dc7-a55b-b6d5f03a64ac",
+  "serialNumber": "urn:uuid:7bad0056-425e-4d35-bab9-0745473743fb",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
