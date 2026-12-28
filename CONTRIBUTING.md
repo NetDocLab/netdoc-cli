@@ -155,19 +155,37 @@ Use the module or command name as scope: `client`, `commands`, `config`,
 
 ## Running Tests
 
-The integration tests load the backend settings, so they need these variables
-(same values as in `ci.yml`). The unit tests need none:
+The integration tests load the backend settings (the unit tests need none). Create a
+`.env` file in the repository root, next to `pyproject.toml`. It is ignored by git:
+never commit it.
 
 ```bash
-export DB_NAME=netdoc_db DB_USERNAME=netdoc_user DB_PASSWORD=netdoc_pass DB_HOST=localhost
-export DJANGO_ALLOWED_HOSTS='*' SECURE_SSL_REDIRECT=false SDK_STRICT=false
-export DJANGO_SECRET_KEY=django-insecure-CHANGE-ME-IN-PRODUCTION
-export DJANGO_ENCRYPTION_KEY=django-insecure-CHANGE-ME-IN-PRODUCTION-ERR=
-export CELERY_BROKER_URL=not-used-in-tests
+# For local scripting (not needed by the tests)
+DJANGO_DEFAULT_ADDR=0.0.0.0
+DJANGO_DEFAULT_PORT=8000
+DJANGO_USERNAME=superuser
+DJANGO_PASSWORD=change-me
+
+# Database configuration: a PostgreSQL user that can create databases
+DB_NAME=netdoc
+DB_USERNAME=netdoc
+DB_PASSWORD=change-me
+# Use host.docker.internal from a container, when PostgreSQL runs on the host
+DB_HOST=localhost
+
+# Django configuration for testing
+DJANGO_ALLOWED_HOSTS='*'
+DJANGO_SECRET_KEY='django-insecure-CHANGE-ME-IN-PRODUCTION'
+DJANGO_ENCRYPTION_KEY='django-insecure-CHANGE-ME-IN-PRODUCTION-ERR='
+CELERY_BROKER_URL='not-used-in-tests'
+SECURE_SSL_REDIRECT='false'
+SDK_STRICT='false'
 ```
 
-The integration tests need a PostgreSQL server where that user can create
-databases. The backend itself is started by the tests.
+Values in `.env` take precedence over variables already exported in the shell. The CI
+has no `.env` file and takes the same settings from `ci.yml`.
+
+The backend itself is started by the tests.
 
 ```bash
 make unit-test
@@ -175,6 +193,13 @@ make integration-test
 
 # A single file or test
 poetry run pytest tests/integration/discovery/test_005_import.py --no-cov
+```
+
+The pipeline runs the integration tests in parallel and builds the database from the
+models, without migrations. To do the same locally:
+
+```bash
+PYTEST_ADDOPTS="--nomigrations -n auto" make integration-test
 ```
 
 `make unit-test` fails below 20% coverage: these tests do not aim at more.
