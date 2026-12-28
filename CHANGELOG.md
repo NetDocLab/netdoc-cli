@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/NetDocLab/netdoc-cli/compare/v1.0.1...v1.0.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* second code review corrections, tests and documentation ([#11](https://github.com/NetDocLab/netdoc-cli/issues/11)) ([031e7db](https://github.com/NetDocLab/netdoc-cli/commit/031e7db24f0486d99dbb92e8a0af12ffc6f3fa4f))
+
 ## [1.0.1](https://github.com/NetDocLab/netdoc-cli/compare/v1.0.0...v1.0.1) (2026-12-27)
 
 
