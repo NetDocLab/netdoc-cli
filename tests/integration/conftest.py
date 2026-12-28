@@ -6,13 +6,21 @@ whole chain is exercised: command line, netdoc-sdk, API and database.
 Requirements: the backend installed from ../netdoc, PostgreSQL and the same
 environment variables used by the netdoc-sdk CI. Run with "make integration-test".
 """
+# Django must be set up before the backend modules are imported
+# ruff: noqa: E402
 
 import json
 import os
 from pathlib import Path
 from typing import Any
 
+import django
 import pytest
+from dotenv import load_dotenv
+
+load_dotenv()
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'netdoc.settings.test')
+django.setup()
 from apps.core.models import Tenant
 from click.testing import CliRunner
 from django.contrib.auth import get_user_model

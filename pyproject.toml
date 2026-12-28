@@ -18,7 +18,7 @@ classifiers = [
 dependencies = [
     "click>=8.3,<9",
     "httpx2>=2.12",
-    "netdoc-sdk>=1.1.0",
+    "netdoc-sdk (>=1.1.2)",
     "prompt-toolkit>=3.0.52,<4",
     "pydantic>=2.13.4,<3",
     "pygments>=2.19",
@@ -140,7 +140,6 @@ warn_unused_ignores = true
 # ---------------------------------------------------------------------------
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "netdoc.settings.test"
 env = ["DJANGO_ENV=test"]
 env_files = [".env"]
 minversion = "7.0"

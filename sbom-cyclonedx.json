@@ -97,7 +97,7 @@
       "version": "2.21.1"
     },
     {
-      "bom-ref": "annotated-types==0.8.0",
+      "bom-ref": "annotated-types==0.9.0",
       "description": "Reusable constraint types to use with typing.Annotated",
       "externalReferences": [
         {
@@ -125,9 +125,9 @@
         }
       ],
       "name": "annotated-types",
-      "purl": "pkg:pypi/annotated-types@0.8.0",
+      "purl": "pkg:pypi/annotated-types@0.9.0",
       "type": "library",
-      "version": "0.8.0"
+      "version": "0.9.0"
     },
     {
       "bom-ref": "anyio==4.16.0",
@@ -295,7 +295,7 @@
       "version": "0.16.0"
     },
     {
-      "bom-ref": "httpcore2==2.18.2",
+      "bom-ref": "httpcore2==2.18.3",
       "description": "A minimal low-level HTTP client.",
       "externalReferences": [
         {
@@ -323,12 +323,12 @@
         }
       ],
       "name": "httpcore2",
-      "purl": "pkg:pypi/httpcore2@2.18.2",
+      "purl": "pkg:pypi/httpcore2@2.18.3",
       "type": "library",
-      "version": "2.18.2"
+      "version": "2.18.3"
     },
     {
-      "bom-ref": "httpx2==2.18.2",
+      "bom-ref": "httpx2==2.18.3",
       "description": "The next generation HTTP client.",
       "externalReferences": [
         {
@@ -356,9 +356,9 @@
         }
       ],
       "name": "httpx2",
-      "purl": "pkg:pypi/httpx2@2.18.2",
+      "purl": "pkg:pypi/httpx2@2.18.3",
       "type": "library",
-      "version": "2.18.2"
+      "version": "2.18.3"
     },
     {
       "bom-ref": "idna==3.22",
@@ -436,7 +436,7 @@
       "version": "1.0.1"
     },
     {
-      "bom-ref": "netdoc-sdk==1.1.0",
+      "bom-ref": "netdoc-sdk==1.1.2",
       "description": "Network Documentation Platform - SDK",
       "externalReferences": [
         {
@@ -469,12 +469,12 @@
         }
       ],
       "name": "netdoc-sdk",
-      "purl": "pkg:pypi/netdoc-sdk@1.1.0",
+      "purl": "pkg:pypi/netdoc-sdk@1.1.2",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.1.2"
     },
     {
-      "bom-ref": "pip==26.3",
+      "bom-ref": "pip==25.0.1",
       "description": "The PyPA recommended tool for installing Python packages.",
       "externalReferences": [
         {
@@ -507,9 +507,9 @@
         }
       ],
       "name": "pip",
-      "purl": "pkg:pypi/pip@26.3",
+      "purl": "pkg:pypi/pip@25.0.1",
       "type": "library",
-      "version": "26.3"
+      "version": "25.0.1"
     },
     {
       "bom-ref": "prompt_toolkit==3.0.53",
@@ -795,7 +795,7 @@
       "ref": "Pygments==2.21.1"
     },
     {
-      "ref": "annotated-types==0.8.0"
+      "ref": "annotated-types==0.9.0"
     },
     {
       "dependsOn": [
@@ -809,8 +809,8 @@
     },
     {
       "dependsOn": [
-        "httpcore2==2.18.2",
-        "httpx2==2.18.2",
+        "httpcore2==2.18.3",
+        "httpx2==2.18.3",
         "idna==3.22"
       ],
       "ref": "dnspython==2.9.2"
@@ -831,19 +831,19 @@
         "h11==0.16.0",
         "truststore==0.10.5"
       ],
-      "ref": "httpcore2==2.18.2"
+      "ref": "httpcore2==2.18.3"
     },
     {
       "dependsOn": [
         "Pygments==2.21.1",
         "anyio==4.16.0",
         "click==8.5.1",
-        "httpcore2==2.18.2",
+        "httpcore2==2.18.3",
         "idna==3.22",
         "truststore==0.10.5",
         "typing_extensions==4.16.0"
       ],
-      "ref": "httpx2==2.18.2"
+      "ref": "httpx2==2.18.3"
     },
     {
       "ref": "idna==3.22"
@@ -853,8 +853,8 @@
         "PyYAML==6.0.5",
         "Pygments==2.21.1",
         "click==8.5.1",
-        "httpx2==2.18.2",
-        "netdoc-sdk==1.1.0",
+        "httpx2==2.18.3",
+        "netdoc-sdk==1.1.2",
         "prompt_toolkit==3.0.53",
         "pydantic==2.14.4",
         "tabulate==0.10.0"
@@ -864,13 +864,13 @@
     {
       "dependsOn": [
         "dnspython==2.9.2",
-        "httpx2==2.18.2",
+        "httpx2==2.18.3",
         "pydantic==2.14.4"
       ],
-      "ref": "netdoc-sdk==1.1.0"
+      "ref": "netdoc-sdk==1.1.2"
     },
     {
-      "ref": "pip==26.3"
+      "ref": "pip==25.0.1"
     },
     {
       "dependsOn": [
@@ -880,7 +880,7 @@
     },
     {
       "dependsOn": [
-        "annotated-types==0.8.0",
+        "annotated-types==0.9.0",
         "email-validator==2.4.0",
         "pydantic_core==2.50.5",
         "typing-inspection==0.4.5",
@@ -917,7 +917,7 @@
     }
   ],
   "metadata": {
-    "timestamp": "2026-12-27T17:45:59.273642+00:00",
+    "timestamp": "2026-12-28T13:41:06.322276+00:00",
     "tools": {
       "components": [
         {
@@ -1021,7 +1021,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:48429429-3503-4662-bd84-fe1e3a262427",
+  "serialNumber": "urn:uuid:59f33f38-1200-4697-90f9-5b7c5208822a",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
