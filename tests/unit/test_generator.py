@@ -1,3 +1,5 @@
+"""Naming rules of the command generator."""
+
 import pytest
 
 
@@ -17,6 +19,7 @@ import pytest
     ],
 )
 def test_command_name(operation_id, resource, path, expected):
+    """Operation IDs become short command names."""
     from update_data import command_name
 
     assert command_name(operation_id, resource, path) == expected

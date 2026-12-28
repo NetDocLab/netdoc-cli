@@ -46,6 +46,7 @@ class ApiError(click.ClickException):
     """Error reported to the user, both in one-shot and interactive mode."""
 
     def __init__(self, message: str, exit_code: int = EXIT_ERROR) -> None:
+        """Store the cleaned message and the exit code."""
         # Server messages may quote data collected from devices: no escape sequences
         super().__init__(re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', ' ', message))
         # Recent Click versions declare exit_code as a ClassVar: set it on the instance dict
@@ -68,7 +69,10 @@ def _call[T](function: Callable[[], T]) -> T:
     except httpx.HTTPError as exc:
         raise ApiError(f'Connection failed: {exc}', EXIT_CONNECTION) from exc
     except pydantic.ValidationError as exc:
-        raise ApiError(f'Unexpected response, netdoc-sdk may be outdated:\n{exc}') from exc
+        # Without the input values: a response can hold tokens and device passwords
+        errors = exc.errors(include_input=False, include_url=False)
+        details = '\n'.join(f'{".".join(map(str, e["loc"]))}: {e["msg"]}' for e in errors)
+        raise ApiError(f'Unexpected response, netdoc-sdk may be outdated:\n{details}') from exc
     except UnicodeEncodeError as exc:  # A ValueError: nothing reached the server
         raise ApiError('Invalid characters in the API key, tenant or data') from exc
     except ValueError as exc:
@@ -93,6 +97,7 @@ def check_token(base_url: str, token: str, **kwargs: Any) -> None:
     """Fail if the server does not recognize the API key."""
 
     def request() -> None:
+        """Call the profile endpoint with the key."""
         # PermissionDenied means authenticated, but the role has no profile access
         with (
             NetDocSyncClient(base_url, token, **kwargs) as client,
@@ -113,13 +118,18 @@ def _to_plain(result: Any) -> Any:
 
 
 class Client:
+    """SDK client returning plain JSON data and raising CLI errors."""
+
     def __init__(self, base_url: str, token: str | None = None, **kwargs: Any) -> None:
+        """Open the SDK client, without a token for anonymous requests."""
         self._sdk = _call(lambda: NetDocSyncClient(base_url, token, **kwargs))
 
     def __enter__(self) -> Client:
+        """Return the client itself."""
         return self
 
     def __exit__(self, *_: object) -> None:
+        """Close the HTTP connections."""
         self._sdk.close()
 
     def call(self, method: str, *args: str, **kwargs: Any) -> Any:

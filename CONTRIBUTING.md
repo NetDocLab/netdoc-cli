@@ -25,6 +25,7 @@ workflow, tooling, and conventions used in this project.
 - [netdoc-sdk](https://github.com/NetDocLab/netdoc-sdk) and the NetDoc backend
   (`netdoc`, private repository) checked out next to this one
 - PostgreSQL, for the integration tests
+- Go, used by pre-commit to build `yamlfmt`
 
 ```text
 workspace/
@@ -82,7 +83,7 @@ The integration tests then run in the pipeline only.
 │   ├── importer.py                # "import" command
 │   └── output.py                  # table and JSON output
 ├── tests/
-│   ├── unit/                      # structure only: no netdoc-sdk, no backend
+│   ├── unit/                      # skeleton: no netdoc-sdk, backend or network
 │   └── integration/               # live backend and database
 ├── docs/                          # mkdocs; commands.md is GENERATED
 ├── update_data.py                 # generator
@@ -95,6 +96,10 @@ The integration tests then run in the pipeline only.
 
 API calls go through netdoc-sdk, using its typed methods. Do not add HTTP calls,
 authentication or retry logic to the CLI. Write code comments in English.
+Every module, class, method and function, tests included, has a docstring; other
+files start with a comment where the format allows it. One line saying what it is
+for is usually enough: add the reason only when it is not obvious, and do not
+repeat the code.
 
 ---
 
@@ -150,19 +155,37 @@ Use the module or command name as scope: `client`, `commands`, `config`,
 
 ## Running Tests
 
-The integration tests load the backend settings, so they need these variables
-(same values as in `ci.yml`). The unit tests need none:
+The integration tests load the backend settings (the unit tests need none). Create a
+`.env` file in the repository root, next to `pyproject.toml`. It is ignored by git:
+never commit it.
 
 ```bash
-export DB_NAME=netdoc_db DB_USERNAME=netdoc_user DB_PASSWORD=netdoc_pass DB_HOST=localhost
-export DJANGO_ALLOWED_HOSTS='*' SECURE_SSL_REDIRECT=false SDK_STRICT=false
-export DJANGO_SECRET_KEY=django-insecure-CHANGE-ME-IN-PRODUCTION
-export DJANGO_ENCRYPTION_KEY=django-insecure-CHANGE-ME-IN-PRODUCTION-ERR=
-export CELERY_BROKER_URL=not-used-in-tests
+# For local scripting (not needed by the tests)
+DJANGO_DEFAULT_ADDR=0.0.0.0
+DJANGO_DEFAULT_PORT=8000
+DJANGO_USERNAME=superuser
+DJANGO_PASSWORD=change-me
+
+# Database configuration: a PostgreSQL user that can create databases
+DB_NAME=netdoc
+DB_USERNAME=netdoc
+DB_PASSWORD=change-me
+# Use host.docker.internal from a container, when PostgreSQL runs on the host
+DB_HOST=localhost
+
+# Django configuration for testing
+DJANGO_ALLOWED_HOSTS='*'
+DJANGO_SECRET_KEY='django-insecure-CHANGE-ME-IN-PRODUCTION'
+DJANGO_ENCRYPTION_KEY='django-insecure-CHANGE-ME-IN-PRODUCTION-ERR='
+CELERY_BROKER_URL='not-used-in-tests'
+SECURE_SSL_REDIRECT='false'
+SDK_STRICT='false'
 ```
 
-The integration tests need a PostgreSQL server where that user can create
-databases. The backend itself is started by the tests.
+Values in `.env` take precedence over variables already exported in the shell. The CI
+has no `.env` file and takes the same settings from `ci.yml`.
+
+The backend itself is started by the tests.
 
 ```bash
 make unit-test
@@ -172,12 +195,22 @@ make integration-test
 poetry run pytest tests/integration/discovery/test_005_import.py --no-cov
 ```
 
+The pipeline runs the integration tests in parallel and builds the database from the
+models, without migrations. To do the same locally:
+
+```bash
+PYTEST_ADDOPTS="--nomigrations -n auto" make integration-test
+```
+
 `make unit-test` fails below 20% coverage: these tests do not aim at more.
 
-- **Unit tests** check the structure of the CLI only. They replace netdoc-sdk with a
-  fake module and use their own `tests/unit/pytest.ini`. Behaviour is not tested here.
-- **Integration tests** run the commands through netdoc-sdk against a live backend.
-  New features need one.
+- **Unit tests** cover the skeleton of the CLI: startup, command registration,
+  options, configuration, output formatting and shell navigation. They replace
+  netdoc-sdk with a fake module and use their own `tests/unit/pytest.ini`: anything
+  which calls the API does not belong here. Keep them small and fast.
+- **Integration tests** run the commands through netdoc-sdk against a live backend,
+  and check the output, the exit code and the effect on the data. New features need
+  one. A fake HTTP transport is used only for answers a real backend cannot give.
 
 ---
 

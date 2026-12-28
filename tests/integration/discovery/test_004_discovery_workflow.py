@@ -4,16 +4,11 @@ import pytest
 
 from netdoc_cli._generated_operations import OPERATIONS
 
-from ..data import (
-    PARSED_SHOW_INTERFACES,
-    PARSED_SHOW_VERSION,
-    RAW_SHOW_INTERFACES,
-    RAW_SHOW_VERSION,
-)
+from ..data import RAW_PAYLOAD
 
 
 @pytest.fixture
-def discovery(admin, collector):
+def discovery(admin, active_collector):
     """Run one discovery, the SDK playing the collector."""
     site = admin.run('sites', 'create', '--name', 'test-site')
     canonical = admin.run(
@@ -29,32 +24,24 @@ def discovery(admin, collector):
         '--site',
         site['id'],
     )
-    registered = collector.collectors_heartbeat(name='collector@host', version='0.1.0')
-    admin.run('collectors', 'update', registered.id, '--is-active')
     run = admin.run('discoveries', 'create')
 
-    job = collector.discovery_jobs_claim()
-    collector.discovery_jobs_push_discovered_device(
+    job = active_collector.discovery_jobs_claim()
+    active_collector.discovery_jobs_push_discovered_device(
         id=job.id,
         claim_token=job.claim_token,
         canonical_device=canonical['id'],
         idempotency_key=job.idempotency_key,
-        raw_payload={
-            'raw_outputs': {
-                'show version': RAW_SHOW_VERSION,
-                'show interfaces': RAW_SHOW_INTERFACES,
-            },
-            'parsed_outputs': {
-                'show version': PARSED_SHOW_VERSION,
-                'show interfaces': PARSED_SHOW_INTERFACES,
-            },
-        },
+        raw_payload=RAW_PAYLOAD,
     )
-    collector.discovery_jobs_complete(id=job.id, claim_token=job.claim_token, status='completed')
+    active_collector.discovery_jobs_complete(
+        id=job.id, claim_token=job.claim_token, status='completed'
+    )
     return {'run': run['id'], 'job': job.id}
 
 
 def test_run_is_completed(admin, discovery):
+    """The run has a log entry and a snapshot."""
     assert admin.run('discoveries', 'get', discovery['run'])['status'] == 'completed'
     assert admin.run('discovery-jobs', 'logs-list', discovery['job'])['count'] == 1
     assert admin.run('snapshots', 'list')['count'] == 1
@@ -67,6 +54,7 @@ def test_run_is_completed(admin, discovery):
 )
 @pytest.mark.parametrize('command', ['pin', 'unpin'])
 def test_snapshot_pinning(admin, discovery, command):
+    """A snapshot can be pinned and unpinned."""
     snapshot = admin.run('snapshots', 'latest')
     admin.run('snapshots', command, snapshot['id'])
 
@@ -76,11 +64,13 @@ def test_snapshot_pinning(admin, discovery, command):
     reason='Backend schema: snapshots stats is declared as returning SnapshotDetail',
 )
 def test_snapshot_stats(admin, discovery):
+    """The statistics of a snapshot can be read."""
     snapshot = admin.run('snapshots', 'latest')
     admin.run('snapshots', 'stats', snapshot['id'])
 
 
 def test_devices_and_interfaces(admin, discovery):
+    """The discovered device and its interfaces can be read."""
     devices = admin.run('devices', 'list')
     assert devices['count'] == 1
     device_id = devices['results'][0]['id']

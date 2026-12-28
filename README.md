@@ -34,7 +34,7 @@ They come before the command: `netdoc [OPTIONS] COMMAND`.
 |---|---|
 | `-c`, `--config FILE` | Configuration file (env `NETDOC_CONFIG`). Only when starting `netdoc` |
 | `--url URL` | Server URL |
-| `--token`, `--api-key KEY` | API key |
+| `--token`, `--api-key KEY` | API key. Visible to other users of the host: prefer the variable or `login` |
 | `--username NAME` | Log in with username and password |
 | `--password TEXT` | Visible to other users of the host: prefer the variable or the prompt |
 | `--timeout SECONDS` | Request timeout, up to 86400: 30 by default, 300 for `import` |
@@ -128,6 +128,7 @@ Run `netdoc` without a command, in a terminal.
 
 The history is saved next to the token. Lines with `--token`, `--api-key`,
 `--password`, or a `password`, `secret` or `token` key in `--data`, are not saved.
+When the history file cannot be written, the shell warns and keeps it in memory.
 
 ## Offline import
 
@@ -163,7 +164,8 @@ file and closes the job.
 - A device on which the collector failed is pushed with its logs only. The job is
   closed as failed when no device has data.
 - `--tenant` does not apply: a collector works on its own tenant.
-- Ctrl-C, `SIGTERM` and `SIGHUP` close the job as cancelled. A killed process
+- Ctrl-C, `SIGTERM` and `SIGHUP` close the job as cancelled. While the job is being
+  closed, `SIGTERM` and `SIGHUP` are ignored. A killed process
   (`SIGKILL`, power loss) or a lost connection can leave it open: no new discovery
   can be created until the backend closes it, and `discoveries cancel` is not enough.
 

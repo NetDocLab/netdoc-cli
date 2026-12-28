@@ -1,3 +1,4 @@
+# Lint, documentation, tests and security scan of every pull request.
 name: Tests (CI)
 env:
   PYTHON_VERSION: 3.12
@@ -34,7 +35,7 @@ jobs:
         with:
           repository: NetDocLab/netdoc
           path: netdoc
-          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          # Personal access token with read access to the private backend
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
           # Do not leave the token in .git/config, readable by the code under test
           persist-credentials: false
@@ -81,7 +82,7 @@ jobs:
         with:
           repository: NetDocLab/netdoc
           path: netdoc
-          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          # Personal access token with read access to the private backend
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
           # Do not leave the token in .git/config, readable by the code under test
           persist-credentials: false
@@ -138,7 +139,7 @@ jobs:
         with:
           repository: NetDocLab/netdoc
           path: netdoc
-          # User -> Settings -> Developer Settings -> Personal Access Token (Permission -> Content
+          # Personal access token with read access to the private backend
           token: ${{ secrets.NETDOC_REPO_TOKEN }}
           # Do not leave the token in .git/config, readable by the code under test
           persist-credentials: false
@@ -169,9 +170,24 @@ jobs:
       - name: make install
         run: make install
         working-directory: netdoc-cli
+      # The database is thrown away: skip the disk guarantees that slow each cleanup
+      - name: Speed up the database
+        run: |
+          psql -c 'ALTER SYSTEM SET fsync = off' \
+               -c 'ALTER SYSTEM SET synchronous_commit = off' \
+               -c 'ALTER SYSTEM SET full_page_writes = off' \
+               -c 'SELECT pg_reload_conf()'
+        env:
+          PGHOST: ${{ env.DB_HOST }}
+          PGUSER: ${{ env.DB_USERNAME }}
+          PGPASSWORD: ${{ env.DB_PASSWORD }}
+          PGDATABASE: ${{ env.DB_NAME }}
       - name: make integration-test
         run: make integration-test
         working-directory: netdoc-cli
+        env:
+          # One database per worker, built from the models: the backend CI tests the migrations
+          PYTEST_ADDOPTS: --nomigrations -n auto
   snyk:
     needs: integration-test
     runs-on: ubuntu-24.04

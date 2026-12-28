@@ -1,4 +1,4 @@
-# Makefile
+# Development tasks of netdoc-cli, used locally and by the CI pipeline.
 .PHONY: all install update lint unit-test integration-test test doc
 
 ifeq ($(CI),true)
@@ -18,6 +18,8 @@ install:
 
 update:
 	poetry add netdoc-sdk@latest
+	# No upper bound: netdoc-cli must always accept the latest SDK
+	sed -i.bak -E 's/(netdoc-sdk \(>=[^,]+),<[^)]*\)/\1)/' pyproject.toml && rm pyproject.toml.bak
 	poetry update netdoc
 	poetry lock
 	poetry run python ./update_data.py
@@ -34,7 +36,7 @@ lint:
 	poetry run mypy src/
 
 unit-test:
-	poetry run pytest -c tests/unit/pytest.ini --rootdir . tests/unit --tb=short --cov=src --cov-report=term-missing --cov-fail-under=20
+	poetry run pytest tests/unit --tb=short --cov=src --cov-report=term-missing --cov-fail-under=40
 
 integration-test:
 	poetry run pytest tests/integration --tb=short --no-cov

@@ -24,6 +24,7 @@ import click
 
 from netdoc_cli import __version__
 from netdoc_cli.client import Client
+from netdoc_cli.output import safe_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -49,6 +50,8 @@ _LOG_FIELDS = (
 )
 # Default timeout: pushing raw outputs is much slower than a regular API call
 TIMEOUT = 300.0
+# Signals asking the process to stop, not all available on Windows
+_STOP_SIGNALS = [getattr(signal, name) for name in ('SIGTERM', 'SIGHUP') if hasattr(signal, name)]
 
 
 @dataclass
@@ -57,11 +60,6 @@ class Device:
 
     name: str
     payload: dict[str, Any]
-
-
-def _safe(text: object) -> str:
-    """Strip control characters: names come from files and network devices."""
-    return re.sub(r'[\x00-\x1f\x7f-\x9f]', ' ', str(text))
 
 
 def find_meta_files(path: Path) -> list[Path]:
@@ -84,6 +82,7 @@ def find_meta_files(path: Path) -> list[Path]:
 
 
 def _reject_constant(value: str) -> None:
+    """Refuse NaN and Infinity, which Python would accept."""
     raise ValueError(f'{value} is not valid JSON')
 
 
@@ -130,7 +129,7 @@ def _claim_job(collector: Client, name: str) -> dict[str, Any]:
     info = collector.call('collectors_heartbeat', data={'name': name, 'version': __version__})
     if not info.get('is_active'):
         raise click.ClickException(
-            f'Collector "{_safe(info["name"])}" (ID {_safe(info["id"])}) is not active'
+            f'Collector "{safe_text(info["name"])}" (ID {safe_text(info["id"])}) is not active'
         )
     job = collector.call('discovery_jobs_claim')
     if not job:
@@ -138,16 +137,21 @@ def _claim_job(collector: Client, name: str) -> dict[str, Any]:
     return job
 
 
+def _ignore_stop_signals() -> None:
+    """Ignore the signals asking the process to stop."""
+    for signum in _STOP_SIGNALS:
+        signal.signal(signum, signal.SIG_IGN)
+
+
 @contextlib.contextmanager
 def _exit_on_signals() -> Iterator[None]:
     """Turn SIGTERM and SIGHUP into an exit, so that the claimed job gets closed."""
-    signals = [getattr(signal, name) for name in ('SIGTERM', 'SIGHUP') if hasattr(signal, name)]
     # Signals ignored by the caller, as with nohup, stay ignored
-    signals = [signum for signum in signals if signal.getsignal(signum) != signal.SIG_IGN]
+    signals = [signum for signum in _STOP_SIGNALS if signal.getsignal(signum) != signal.SIG_IGN]
 
     def terminate(signum: int, _frame: object) -> None:
-        for other in signals:  # A second signal must not interrupt the closing request
-            signal.signal(other, signal.SIG_IGN)
+        """Exit with the conventional code of the signal."""
+        _ignore_stop_signals()  # A second signal must not interrupt the closing request
         sys.exit(128 + signum)
 
     previous = {signum: signal.signal(signum, terminate) for signum in signals}
@@ -166,14 +170,14 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
     try:
         click.echo(f'Claimed job {job["id"]} of discovery {job["run"]}', err=True)
         for index, device in enumerate(devices, start=1):
-            prefix = f'[{index}/{len(devices)}] {_safe(device.name)}'
+            prefix = f'[{index}/{len(devices)}] {safe_text(device.name)}'
             data = {**device.payload, 'idempotency_key': job['idempotency_key']}
             try:
                 response = collector.call(
                     'discovery_jobs_push_discovered_device', **claim, data=data
                 )
             except click.ClickException as exc:
-                click.echo(f'{prefix}: {_safe(exc.message)}', err=True)
+                click.echo(f'{prefix}: {safe_text(exc.message)}', err=True)
                 continue
             pushed += 1
             has_data = bool(device.payload['raw_payload'])
@@ -187,6 +191,8 @@ def _push(collector: Client, job: dict[str, Any], devices: list[Device]) -> None
         status = 'cancelled'
         raise
     finally:
+        # Not even the first signal must interrupt it. Ctrl-C still can, if the server hangs.
+        _ignore_stop_signals()
         try:
             collector.call('discovery_jobs_complete', **claim, data={'status': status, 'logs': []})
         except BaseException:  # Also an interruption leaves the job open
@@ -228,7 +234,7 @@ def import_snapshot(
         try:
             devices.append(load_device(file, credential))
         except (OSError, ValueError, TypeError, RecursionError) as exc:
-            click.echo(f'{_safe(file.name)}: {_safe(exc)}', err=True)
+            click.echo(f'{safe_text(file.name)}: {safe_text(exc)}', err=True)
     invalid = len(files) - len(devices)
     if invalid and not (skip_invalid or dry_run):
         raise click.ClickException(f'{invalid} invalid file(s), nothing imported')

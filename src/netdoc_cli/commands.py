@@ -17,6 +17,7 @@ _TYPES: dict[str, click.ParamType] = {'integer': click.INT, 'number': click.FLOA
 
 
 def _option(field: dict[str, Any], dest: str, *, required: bool, nullable: bool) -> click.Option:
+    """Build the Click option of a query parameter or body field."""
     flag = '--' + '-'.join(part for part in field['name'].lower().split('_') if part)
     if field.get('hidden_input'):
         return click.Option(
@@ -73,6 +74,7 @@ def _read_data(raw: str | None) -> dict[str, Any]:
 
 
 def _build_body(op: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
+    """Merge --data with the field options and check the required fields."""
     body = _read_data(values.get('data'))
     for index, field in enumerate(op['body_fields']):
         value = values.get(f'b{index}')
@@ -93,6 +95,7 @@ def _build_body(op: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run(op: dict[str, Any], values: dict[str, Any]) -> None:
+    """Call the API operation with the command line values and print the result."""
     state = click.get_current_context().ensure_object(State)
     path = op['path']
     args = []
@@ -138,6 +141,7 @@ def _run(op: dict[str, Any], values: dict[str, Any]) -> None:
 
 
 def build_command(op: dict[str, Any]) -> click.Command:
+    """Build the Click command of one API operation."""
     params: list[click.Parameter] = [
         click.Argument([f'a{index}'], metavar=field['name'].upper())
         for index, field in enumerate(op['path_params'])
@@ -172,6 +176,7 @@ def build_command(op: dict[str, Any]) -> click.Command:
 
 
 def register(root: click.Group) -> None:
+    """Add one group per resource, with its commands, to the root group."""
     # The generated literal is too heterogeneous for mypy to infer a useful type
     operations: list[dict[str, Any]] = OPERATIONS
     for op in operations:
