@@ -1,4 +1,4 @@
-# Lint, documentation, tests and security scan of every pull request.
+# CI of pull requests: lint, unit tests, integration tests and Snyk scan.
 name: Tests (CI)
 env:
   PYTHON_VERSION: 3.12
@@ -130,9 +130,6 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-retries 10
-      redis:
-        image: redis:7
-        ports: ["6379:6379"]
     steps:
       - name: Checkout (backend)
         uses: actions/checkout@v6
@@ -195,7 +192,7 @@ jobs:
       - name: Checkout (CLI)
         uses: actions/checkout@v6
       - name: Run Snyk
-        uses: snyk/actions/python@master
+        uses: snyk/actions/python@11b673cfb4b0dc0d860a1323caa199d54950dcce
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
