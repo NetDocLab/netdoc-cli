@@ -6,7 +6,6 @@ HTTP, authentication, retries and error mapping are handled by netdoc-sdk.
 from __future__ import annotations
 
 import contextlib
-import json
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -58,11 +57,9 @@ def _call[T](function: Callable[[], T]) -> T:
     try:
         return function()
     except NetDocError as exc:
-        message = str(exc)
-        if exc.status_code:
-            message = f'HTTP {exc.status_code}: {message}'
-        if isinstance(exc.body, dict) and set(exc.body) != {'detail'}:
-            message += f' {json.dumps(exc.body, ensure_ascii=False)}'
+        message = f'HTTP {exc.status_code}: {exc.message}' if exc.status_code else exc.message
+        for field, messages in exc.errors.items():
+            message += f'\n  {field}: {" ".join(messages)}'
         raise ApiError(message, _EXIT_BY_ERROR.get(type(exc), EXIT_ERROR)) from exc
     except httpx.InvalidURL as exc:  # Not a subclass of HTTPError
         raise ApiError(f'Invalid URL: {exc}', EXIT_CONNECTION) from exc

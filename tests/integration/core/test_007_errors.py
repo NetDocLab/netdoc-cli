@@ -45,6 +45,13 @@ def test_wrong_password_is_an_authentication_error(live_server, admin):
     assert 'token' not in config.load()
 
 
+def test_refused_fields_are_listed(admin):
+    """The server message is followed by one line for each refused field."""
+    result = admin.invoke('sites', 'create', '--data', '{"name": ""}')
+    assert result.exit_code == 5, result.output
+    assert 'HTTP 400: Invalid input.\n  name: ' in result.stderr
+
+
 def test_every_command_has_its_sdk_method():
     """The installed SDK serves every operation."""
     for operation in OPERATIONS:
