@@ -203,6 +203,9 @@ _NETDOC_COMPLETE=fish_source netdoc | source              # config.fish
 
 `import` exits with 1 when some devices or files are not imported.
 
+Errors go to stderr as `HTTP <status>: <message from the server>`, followed by one
+indented `<field>: <messages>` line for each refused field.
+
 ## Updating from the API
 
 ```bash

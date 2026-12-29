@@ -152,7 +152,7 @@ for the accepted values. Common options:
 
 ## logs
 
-- `netdoc logs get <id>` - Get audit log details
+- `netdoc logs get <id>` - Get log details
 - `netdoc logs list` - List logs
   - Options: `--correlation-id`, `--created-at`, `--created-at-after`, `--created-at-before`, `--exception-type`, `--func-name`, `--hostname`, `--level`, `--logger-name`, `--module`, `--object-id`, `--object-label`, `--object-type`, `--ordering`, `--page`, `--page-size`, `--process`, `--search`, `--tenant-id`, `--thread-name`, `--user-id`, `--username`, `--all`
 
@@ -209,7 +209,7 @@ for the accepted values. Common options:
   - Options: `--yes`
 - `netdoc tenants get <id>` - Get tenant details
 - `netdoc tenants list` - List tenants
-  - Options: `--created-at`, `--created-at-after`, `--created-at-before`, `--is-active / --no-is-active`, `--max-snapshots`, `--max-snapshots-gte`, `--max-snapshots-lte`, `--name`, `--name-in`, `--ordering`, `--page`, `--page-size`, `--search`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username-in`, `--all`
+  - Options: `--created-at`, `--created-at-after`, `--created-at-before`, `--is-active / --no-is-active`, `--max-snapshots`, `--max-snapshots-gte`, `--max-snapshots-lte`, `--name`, `--name-in`, `--ordering`, `--page`, `--page-size`, `--search`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--all`
 - `netdoc tenants update <id>` - Update tenant
   - Options: `--name`, `--is-active / --no-is-active`, `--log-retention-days`, `--max-snapshots`, `--snapshot-retention-days`, `--data`
 
@@ -251,11 +251,11 @@ for the accepted values. Common options:
 - `netdoc users current` - Get current user's details
 - `netdoc users current-update` - Update current user's details
   - Options: `--first-name`, `--last-name`, `--ask-password`, `--data`
-- `netdoc users delete <id>` - Delete tenant
+- `netdoc users delete <id>` - Delete user
   - Options: `--yes`
 - `netdoc users get <id>` - Get user details
 - `netdoc users list` - List users
-  - Options: `--created-at`, `--created-at-after`, `--created-at-before`, `--email`, `--email-in`, `--first-name`, `--first-name-in`, `--is-active / --no-is-active`, `--last-login`, `--last-login-after`, `--last-login-before`, `--last-name`, `--last-name-in`, `--ordering`, `--page`, `--page-size`, `--role`, `--search`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username`, `--username-in`, `--all`
+  - Options: `--created-at`, `--created-at-after`, `--created-at-before`, `--email`, `--email-in`, `--first-name`, `--first-name-in`, `--is-active / --no-is-active`, `--last-login`, `--last-login-after`, `--last-login-before`, `--last-name`, `--last-name-in`, `--ordering`, `--page`, `--page-size`, `--role`, `--role-in`, `--search`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username`, `--username-in`, `--all`
 - `netdoc users update <id>` - Update user
   - Options: `--username`, `--ask-password`, `--is-active / --no-is-active`, `--role`, `--first-name`, `--last-name`, `--email`, `--data`
 
