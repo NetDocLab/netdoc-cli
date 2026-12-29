@@ -295,7 +295,7 @@
       "version": "0.16.0"
     },
     {
-      "bom-ref": "httpcore2==2.18.3",
+      "bom-ref": "httpcore2==2.18.4",
       "description": "A minimal low-level HTTP client.",
       "externalReferences": [
         {
@@ -323,12 +323,12 @@
         }
       ],
       "name": "httpcore2",
-      "purl": "pkg:pypi/httpcore2@2.18.3",
+      "purl": "pkg:pypi/httpcore2@2.18.4",
       "type": "library",
-      "version": "2.18.3"
+      "version": "2.18.4"
     },
     {
-      "bom-ref": "httpx2==2.18.3",
+      "bom-ref": "httpx2==2.18.4",
       "description": "The next generation HTTP client.",
       "externalReferences": [
         {
@@ -349,16 +349,14 @@
       ],
       "licenses": [
         {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "BSD-3-Clause"
-          }
+          "acknowledgement": "declared",
+          "expression": "BSD-3-Clause AND MIT"
         }
       ],
       "name": "httpx2",
-      "purl": "pkg:pypi/httpx2@2.18.3",
+      "purl": "pkg:pypi/httpx2@2.18.4",
       "type": "library",
-      "version": "2.18.3"
+      "version": "2.18.4"
     },
     {
       "bom-ref": "idna==3.22",
@@ -394,13 +392,13 @@
       "version": "3.22"
     },
     {
-      "bom-ref": "netdoc-cli==1.0.1",
+      "bom-ref": "netdoc-cli==1.0.2",
       "description": "Network Documentation Platform - CLI",
       "externalReferences": [
         {
           "comment": "PackageSource: Local",
           "type": "distribution",
-          "url": "file:///src/netdoc-cli"
+          "url": "file:///home/runner/work/netdoc-cli/netdoc-cli/netdoc-cli"
         },
         {
           "comment": "from packaging metadata Project-URL: documentation",
@@ -433,10 +431,10 @@
       ],
       "name": "netdoc-cli",
       "type": "library",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     {
-      "bom-ref": "netdoc-sdk==1.1.2",
+      "bom-ref": "netdoc-sdk==2.0.1",
       "description": "Network Documentation Platform - SDK",
       "externalReferences": [
         {
@@ -469,9 +467,9 @@
         }
       ],
       "name": "netdoc-sdk",
-      "purl": "pkg:pypi/netdoc-sdk@1.1.2",
+      "purl": "pkg:pypi/netdoc-sdk@2.0.1",
       "type": "library",
-      "version": "1.1.2"
+      "version": "2.0.1"
     },
     {
       "bom-ref": "pip==25.0.1",
@@ -809,8 +807,8 @@
     },
     {
       "dependsOn": [
-        "httpcore2==2.18.3",
-        "httpx2==2.18.3",
+        "httpcore2==2.18.4",
+        "httpx2==2.18.4",
         "idna==3.22"
       ],
       "ref": "dnspython==2.9.2"
@@ -831,19 +829,19 @@
         "h11==0.16.0",
         "truststore==0.10.5"
       ],
-      "ref": "httpcore2==2.18.3"
+      "ref": "httpcore2==2.18.4"
     },
     {
       "dependsOn": [
         "Pygments==2.21.1",
         "anyio==4.16.0",
         "click==8.5.1",
-        "httpcore2==2.18.3",
+        "httpcore2==2.18.4",
         "idna==3.22",
         "truststore==0.10.5",
         "typing_extensions==4.16.0"
       ],
-      "ref": "httpx2==2.18.3"
+      "ref": "httpx2==2.18.4"
     },
     {
       "ref": "idna==3.22"
@@ -853,21 +851,21 @@
         "PyYAML==6.0.5",
         "Pygments==2.21.1",
         "click==8.5.1",
-        "httpx2==2.18.3",
-        "netdoc-sdk==1.1.2",
+        "httpx2==2.18.4",
+        "netdoc-sdk==2.0.1",
         "prompt_toolkit==3.0.53",
         "pydantic==2.14.4",
         "tabulate==0.10.0"
       ],
-      "ref": "netdoc-cli==1.0.1"
+      "ref": "netdoc-cli==1.0.2"
     },
     {
       "dependsOn": [
         "dnspython==2.9.2",
-        "httpx2==2.18.3",
+        "httpx2==2.18.4",
         "pydantic==2.14.4"
       ],
-      "ref": "netdoc-sdk==1.1.2"
+      "ref": "netdoc-sdk==2.0.1"
     },
     {
       "ref": "pip==25.0.1"
@@ -917,7 +915,7 @@
     }
   ],
   "metadata": {
-    "timestamp": "2026-12-28T13:41:06.322276+00:00",
+    "timestamp": "2026-12-29T11:08:28.897014+00:00",
     "tools": {
       "components": [
         {
@@ -1021,7 +1019,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:59f33f38-1200-4697-90f9-5b7c5208822a",
+  "serialNumber": "urn:uuid:dd63ef52-5773-48a2-b8f4-8c214359ad78",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
