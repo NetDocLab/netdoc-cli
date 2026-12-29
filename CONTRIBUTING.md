@@ -14,6 +14,7 @@ workflow, tooling, and conventions used in this project.
 - [Commit Convention](#commit-convention)
 - [Running Tests](#running-tests)
 - [Code Quality](#code-quality)
+- [Updating the SDK](#updating-the-sdk)
 - [Releasing](#releasing)
 
 ---
@@ -231,6 +232,17 @@ poetry run pre-commit run --all-files
 | `bandit` | Security analysis |
 | `markdownlint` | Markdown linting |
 | `yamlfmt` | YAML formatting |
+
+---
+
+## Updating the SDK
+
+The "Update SDK" workflow (Actions tab, "Run workflow") runs `make update` and lint on `main`, then opens a
+pull request. The title is `feat: update SDK`, a minor release, when the code or `pyproject.toml`
+changed, and `chore: update dependencies` otherwise. Change it to `feat!` for a breaking change.
+
+The tests run in the pipeline of that pull request. GitHub starts it only after a user with write
+access approves the workflow run from the pull request page. Do not merge before it passes.
 
 ---
 
