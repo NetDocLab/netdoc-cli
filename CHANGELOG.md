@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.0.0](https://github.com/NetDocLab/netdoc-cli/compare/v1.0.2...v2.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **errors:** show the server title and one line per refused field
+
+### Features
+
+* **errors:** show the server title and one line per refused field ([80f8f70](https://github.com/NetDocLab/netdoc-cli/commit/80f8f708749f36bf20ab21439c68e289c59e34b6))
+* update SDK ([1e2f3d3](https://github.com/NetDocLab/netdoc-cli/commit/1e2f3d327a231c5edf71f4c0a6f7b985ac58bb1d))
+* update SDK ([ed0dc70](https://github.com/NetDocLab/netdoc-cli/commit/ed0dc708fc37988262c1403db6692750a683c37f))
+
+
+### Bug Fixes
+
+* **commands:** regenerate from the current backend specification ([1bc7754](https://github.com/NetDocLab/netdoc-cli/commit/1bc77545af737f6e99d2ee59edf2fbf212e9ecf5))
+
+
+### Documentation
+
+* align the MkDocs configuration ([fb40937](https://github.com/NetDocLab/netdoc-cli/commit/fb409379caed011471576ba30be8269ada7eca36))
+* align the MkDocs configuration with the other components ([82a5d07](https://github.com/NetDocLab/netdoc-cli/commit/82a5d072aab75c12080327ae060b4cb30b7c4d75))
+* fail the build on broken links and anchors ([276bf67](https://github.com/NetDocLab/netdoc-cli/commit/276bf6770d640ab3133ded94741458b698b54ba7))
+* fix a markdown lint error in the README ([b9b02d9](https://github.com/NetDocLab/netdoc-cli/commit/b9b02d9b8f6b5ff029f5d02d573444c25ea21df4))
+
 ## [1.0.2](https://github.com/NetDocLab/netdoc-cli/compare/v1.0.1...v1.0.2) (2026-12-28)
 
 
