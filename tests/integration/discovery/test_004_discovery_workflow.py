@@ -48,10 +48,6 @@ def test_run_is_completed(admin, discovery):
     admin.run('snapshots', 'latest')
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='Backend schema: snapshots pin/unpin are declared as returning TenantDetail',
-)
 @pytest.mark.parametrize('command', ['pin', 'unpin'])
 def test_snapshot_pinning(admin, discovery, command):
     """A snapshot can be pinned and unpinned."""
