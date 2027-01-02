@@ -196,11 +196,11 @@ make integration-test
 poetry run pytest tests/integration/discovery/test_005_import.py --no-cov
 ```
 
-The pipeline runs the integration tests in parallel and builds the database from the
-models, without migrations. To do the same locally:
+The pipeline runs the integration tests in parallel, one database per worker, built by
+the migrations. To do the same locally:
 
 ```bash
-PYTEST_ADDOPTS="--nomigrations -n auto" make integration-test
+PYTEST_ADDOPTS="-n auto" make integration-test
 ```
 
 `make unit-test` fails below 20% coverage: these tests do not aim at more.
