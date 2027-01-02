@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/NetDocLab/netdoc-cli/compare/v2.0.0...v2.0.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* repair the integration tests ([866c060](https://github.com/NetDocLab/netdoc-cli/commit/866c060c15705158fc15f8c893886f306b4061c3))
+
 ## [2.0.0](https://github.com/NetDocLab/netdoc-cli/compare/v1.0.2...v2.0.0) (2026-12-29)
 
 
