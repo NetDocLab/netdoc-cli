@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0](https://github.com/NetDocLab/netdoc-cli/compare/v2.0.1...v2.1.0) (2027-01-02)
+
+
+### Features
+
+* update SDK ([aeb779e](https://github.com/NetDocLab/netdoc-cli/commit/aeb779e474d211bdade3fe71d201c2e650dbd232))
+* update SDK ([546b9df](https://github.com/NetDocLab/netdoc-cli/commit/546b9dfa0798ccd367dc4ba1152d92636dae6df7))
+
 ## [2.0.1](https://github.com/NetDocLab/netdoc-cli/compare/v2.0.0...v2.0.1) (2027-01-02)
 
 
