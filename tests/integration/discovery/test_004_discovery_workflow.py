@@ -55,10 +55,6 @@ def test_snapshot_pinning(admin, discovery, command):
     admin.run('snapshots', command, snapshot['id'])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='Backend schema: snapshots stats is declared as returning SnapshotDetail',
-)
 def test_snapshot_stats(admin, discovery):
     """The statistics of a snapshot can be read."""
     snapshot = admin.run('snapshots', 'latest')
