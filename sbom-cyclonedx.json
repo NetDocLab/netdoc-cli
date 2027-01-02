@@ -130,7 +130,7 @@
       "version": "0.9.0"
     },
     {
-      "bom-ref": "anyio==4.16.0",
+      "bom-ref": "anyio==4.17.0",
       "description": "High-level concurrency and networking framework on top of asyncio or Trio",
       "externalReferences": [
         {
@@ -163,9 +163,9 @@
         }
       ],
       "name": "anyio",
-      "purl": "pkg:pypi/anyio@4.16.0",
+      "purl": "pkg:pypi/anyio@4.17.0",
       "type": "library",
-      "version": "4.16.0"
+      "version": "4.17.0"
     },
     {
       "bom-ref": "click==8.5.1",
@@ -392,7 +392,7 @@
       "version": "3.22"
     },
     {
-      "bom-ref": "netdoc-cli==1.0.2",
+      "bom-ref": "netdoc-cli==2.0.1",
       "description": "Network Documentation Platform - CLI",
       "externalReferences": [
         {
@@ -431,10 +431,10 @@
       ],
       "name": "netdoc-cli",
       "type": "library",
-      "version": "1.0.2"
+      "version": "2.0.1"
     },
     {
-      "bom-ref": "netdoc-sdk==2.0.1",
+      "bom-ref": "netdoc-sdk==3.2.0",
       "description": "Network Documentation Platform - SDK",
       "externalReferences": [
         {
@@ -467,9 +467,9 @@
         }
       ],
       "name": "netdoc-sdk",
-      "purl": "pkg:pypi/netdoc-sdk@2.0.1",
+      "purl": "pkg:pypi/netdoc-sdk@3.2.0",
       "type": "library",
-      "version": "2.0.1"
+      "version": "3.2.0"
     },
     {
       "bom-ref": "pip==25.0.1",
@@ -762,7 +762,7 @@
       "version": "4.16.0"
     },
     {
-      "bom-ref": "wcwidth==0.9.6",
+      "bom-ref": "wcwidth==0.9.7",
       "description": "Measures the displayed width of unicode strings in a terminal",
       "externalReferences": [
         {
@@ -780,9 +780,9 @@
         }
       ],
       "name": "wcwidth",
-      "purl": "pkg:pypi/wcwidth@0.9.6",
+      "purl": "pkg:pypi/wcwidth@0.9.7",
       "type": "library",
-      "version": "0.9.6"
+      "version": "0.9.7"
     }
   ],
   "dependencies": [
@@ -800,7 +800,7 @@
         "idna==3.22",
         "typing_extensions==4.16.0"
       ],
-      "ref": "anyio==4.16.0"
+      "ref": "anyio==4.17.0"
     },
     {
       "ref": "click==8.5.1"
@@ -825,7 +825,7 @@
     },
     {
       "dependsOn": [
-        "anyio==4.16.0",
+        "anyio==4.17.0",
         "h11==0.16.0",
         "truststore==0.10.5"
       ],
@@ -834,7 +834,7 @@
     {
       "dependsOn": [
         "Pygments==2.21.1",
-        "anyio==4.16.0",
+        "anyio==4.17.0",
         "click==8.5.1",
         "httpcore2==2.18.4",
         "idna==3.22",
@@ -852,12 +852,12 @@
         "Pygments==2.21.1",
         "click==8.5.1",
         "httpx2==2.18.4",
-        "netdoc-sdk==2.0.1",
+        "netdoc-sdk==3.2.0",
         "prompt_toolkit==3.0.53",
         "pydantic==2.14.4",
         "tabulate==0.10.0"
       ],
-      "ref": "netdoc-cli==1.0.2"
+      "ref": "netdoc-cli==2.0.1"
     },
     {
       "dependsOn": [
@@ -865,14 +865,14 @@
         "httpx2==2.18.4",
         "pydantic==2.14.4"
       ],
-      "ref": "netdoc-sdk==2.0.1"
+      "ref": "netdoc-sdk==3.2.0"
     },
     {
       "ref": "pip==25.0.1"
     },
     {
       "dependsOn": [
-        "wcwidth==0.9.6"
+        "wcwidth==0.9.7"
       ],
       "ref": "prompt_toolkit==3.0.53"
     },
@@ -894,7 +894,7 @@
     },
     {
       "dependsOn": [
-        "wcwidth==0.9.6"
+        "wcwidth==0.9.7"
       ],
       "ref": "tabulate==0.10.0"
     },
@@ -911,11 +911,11 @@
       "ref": "typing_extensions==4.16.0"
     },
     {
-      "ref": "wcwidth==0.9.6"
+      "ref": "wcwidth==0.9.7"
     }
   ],
   "metadata": {
-    "timestamp": "2026-12-29T11:08:28.897014+00:00",
+    "timestamp": "2027-01-02T08:55:24.705256+00:00",
     "tools": {
       "components": [
         {
@@ -1019,7 +1019,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:dd63ef52-5773-48a2-b8f4-8c214359ad78",
+  "serialNumber": "urn:uuid:bb1383e6-1201-41e7-b86f-b28b4627903f",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",

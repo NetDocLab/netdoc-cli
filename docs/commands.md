@@ -86,7 +86,7 @@ for the accepted values. Common options:
 - `netdoc devices ipv6-sources <id>` - devices_ipv6_sources_retrieve
   - Options: `--expected-build`
 - `netdoc devices list` - List devices
-  - Options: `--canonical-device-mgmt-address`, `--fqdn`, `--fqdn-in`, `--hostname`, `--hostname-in`, `--mgmt-address-in`, `--ordering`, `--page`, `--page-size`, `--platform`, `--platform-in`, `--search`, `--vendor`, `--all`
+  - Options: `--canonical-device-mgmt-address`, `--fqdn`, `--fqdn-in`, `--hostname`, `--hostname-in`, `--mgmt-address-in`, `--ordering`, `--page`, `--page-size`, `--platform`, `--platform-in`, `--search`, `--snapshot`, `--vendor`, `--all`
 - `netdoc devices mtu-sources <id>` - Inspect current native MTU sources
   - Options: `--snapshot`
 - `netdoc devices multi-chassis-lag-forwarding-reports-list <id>` - List device multi-chassis LAG forwarding reports
@@ -96,12 +96,18 @@ for the accepted values. Common options:
 ## discoveries
 
 - `netdoc discoveries cancel <id>` - Cancel a discovery
+- `netdoc discoveries close <id>` - Close a discovery
 - `netdoc discoveries create` - Create discovery run
+- `netdoc discoveries devices-list <id>` - Get devices
+  - Options: `--cancellation-requested-at`, `--cancellation-requested-at-after`, `--cancellation-requested-at-before`, `--completed-at`, `--completed-at-after`, `--completed-at-before`, `--created-at`, `--created-at-after`, `--created-at-before`, `--ordering`, `--origin`, `--page`, `--page-size`, `--search`, `--snapshot`, `--started-at`, `--started-at-after`, `--started-at-before`, `--status`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username-in`, `--all`
 - `netdoc discoveries get <id>` - Get discovery run details
 - `netdoc discoveries jobs-list <id>` - Get jobs
-  - Options: `--cancellation-requested-at`, `--cancellation-requested-at-after`, `--cancellation-requested-at-before`, `--completed-at`, `--completed-at-after`, `--completed-at-before`, `--created-at`, `--created-at-after`, `--created-at-before`, `--ordering`, `--origin`, `--page`, `--page-size`, `--search`, `--started-at`, `--started-at-after`, `--started-at-before`, `--status`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username-in`, `--all`
+  - Options: `--cancellation-requested-at`, `--cancellation-requested-at-after`, `--cancellation-requested-at-before`, `--completed-at`, `--completed-at-after`, `--completed-at-before`, `--created-at`, `--created-at-after`, `--created-at-before`, `--ordering`, `--origin`, `--page`, `--page-size`, `--search`, `--snapshot`, `--started-at`, `--started-at-after`, `--started-at-before`, `--status`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username-in`, `--all`
 - `netdoc discoveries list` - List discovery runs
-  - Options: `--cancellation-requested-at`, `--cancellation-requested-at-after`, `--cancellation-requested-at-before`, `--completed-at`, `--completed-at-after`, `--completed-at-before`, `--created-at`, `--created-at-after`, `--created-at-before`, `--ordering`, `--origin`, `--page`, `--page-size`, `--search`, `--started-at`, `--started-at-after`, `--started-at-before`, `--status`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username-in`, `--all`
+  - Options: `--cancellation-requested-at`, `--cancellation-requested-at-after`, `--cancellation-requested-at-before`, `--completed-at`, `--completed-at-after`, `--completed-at-before`, `--created-at`, `--created-at-after`, `--created-at-before`, `--ordering`, `--origin`, `--page`, `--page-size`, `--search`, `--snapshot`, `--started-at`, `--started-at-after`, `--started-at-before`, `--status`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--username-in`, `--all`
+- `netdoc discoveries rerun <id>` - Run some devices again
+  - Options: `--canonical-devices`, `--data`
+  - Required fields: `canonical_devices`
 
 ## discovery-jobs
 
@@ -154,7 +160,7 @@ for the accepted values. Common options:
 
 - `netdoc logs get <id>` - Get log details
 - `netdoc logs list` - List logs
-  - Options: `--correlation-id`, `--created-at`, `--created-at-after`, `--created-at-before`, `--exception-type`, `--func-name`, `--hostname`, `--level`, `--logger-name`, `--module`, `--object-id`, `--object-label`, `--object-type`, `--ordering`, `--page`, `--page-size`, `--process`, `--search`, `--tenant-id`, `--thread-name`, `--user-id`, `--username`, `--all`
+  - Options: `--collector`, `--correlation-id`, `--created-at`, `--created-at-after`, `--created-at-before`, `--device`, `--exception-type`, `--func-name`, `--hostname`, `--job`, `--level`, `--logger-name`, `--module`, `--object-id`, `--object-label`, `--object-type`, `--ordering`, `--page`, `--page-size`, `--process`, `--search`, `--tenant-id`, `--thread-name`, `--user-id`, `--username`, `--all`
 
 ## mac-entries
 
@@ -202,7 +208,7 @@ for the accepted values. Common options:
 ## tenants
 
 - `netdoc tenants create` - Create tenant
-  - Options: `--name`, `--is-active / --no-is-active`, `--log-retention-days`, `--max-snapshots`, `--snapshot-retention-days`, `--data`
+  - Options: `--name`, `--is-active / --no-is-active`, `--log-retention-days`, `--discovery-timeout-minutes`, `--max-snapshots`, `--snapshot-retention-days`, `--data`
   - Required fields: `name`
 - `netdoc tenants current` - Get current user's tenant details
 - `netdoc tenants delete <id>` - Delete tenant
@@ -211,7 +217,7 @@ for the accepted values. Common options:
 - `netdoc tenants list` - List tenants
   - Options: `--created-at`, `--created-at-after`, `--created-at-before`, `--is-active / --no-is-active`, `--max-snapshots`, `--max-snapshots-gte`, `--max-snapshots-lte`, `--name`, `--name-in`, `--ordering`, `--page`, `--page-size`, `--search`, `--updated-at`, `--updated-at-after`, `--updated-at-before`, `--all`
 - `netdoc tenants update <id>` - Update tenant
-  - Options: `--name`, `--is-active / --no-is-active`, `--log-retention-days`, `--max-snapshots`, `--snapshot-retention-days`, `--data`
+  - Options: `--name`, `--is-active / --no-is-active`, `--log-retention-days`, `--discovery-timeout-minutes`, `--max-snapshots`, `--snapshot-retention-days`, `--data`
 
 ## topology
 
