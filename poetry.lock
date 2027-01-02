@@ -2195,7 +2195,7 @@ files = [
 
 [[package]]
 name = "netdoc"
-version = "0.8.2"
+version = "3.0.0"
 description = "Network Documentation Platform - Application"
 optional = false
 python-versions = ">=3.12,<3.14"
@@ -2226,7 +2226,7 @@ url = "../netdoc"
 
 [[package]]
 name = "netdoc-sdk"
-version = "2.0.1"
+version = "3.2.0"
 description = "Network Documentation Platform - SDK"
 optional = false
 python-versions = ">=3.12,<3.14"
@@ -3629,4 +3629,4 @@ brotli = ["brotli"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "8e9e42be33f3b16c9082a0177e17622c7feb410498a8d487c628eaac36ffc8f4"
+content-hash = "a161d3c736c9d17f011ed3af37b2c024e003c0737e490048301827aa46184c37"
