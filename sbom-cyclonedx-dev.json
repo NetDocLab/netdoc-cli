@@ -13519,7 +13519,7 @@
       "version": "1.2.0"
     },
     {
-      "bom-ref": "netdoc@0.8.2",
+      "bom-ref": "netdoc@3.0.0",
       "description": "Network Documentation Platform - Application",
       "externalReferences": [
         {
@@ -13536,10 +13536,10 @@
         }
       ],
       "type": "library",
-      "version": "0.8.2"
+      "version": "3.0.0"
     },
     {
-      "bom-ref": "netdoc-sdk@2.0.1",
+      "bom-ref": "netdoc-sdk@3.2.0",
       "description": "Network Documentation Platform - SDK",
       "externalReferences": [
         {
@@ -13556,7 +13556,7 @@
         }
       ],
       "type": "library",
-      "version": "2.0.1"
+      "version": "3.2.0"
     },
     {
       "bom-ref": "netutils@1.17.2",
@@ -21115,8 +21115,8 @@
         "mkdocs-material@9.8.3",
         "mkdocs@1.6.1",
         "mypy@2.5.0",
-        "netdoc-sdk@2.0.1",
-        "netdoc@0.8.2",
+        "netdoc-sdk@3.2.0",
+        "netdoc@3.0.0",
         "pre-commit@4.7.0",
         "pytest-cov@7.1.0",
         "pytest-django@4.14.0",
@@ -21133,7 +21133,7 @@
         "httpx2@2.18.2",
         "pydantic@2.14.4"
       ],
-      "ref": "netdoc-sdk@2.0.1"
+      "ref": "netdoc-sdk@3.2.0"
     },
     {
       "dependsOn": [
@@ -21153,7 +21153,7 @@
         "sqlparse@0.6.1",
         "whitenoise@6.12.0"
       ],
-      "ref": "netdoc@0.8.2"
+      "ref": "netdoc@3.0.0"
     },
     {
       "ref": "netutils@1.17.2"
@@ -21433,7 +21433,7 @@
       "name": "netdoc-cli",
       "type": "application"
     },
-    "timestamp": "2026-12-29T11:08:32.786238+00:00",
+    "timestamp": "2027-01-02T07:35:58.678247+00:00",
     "tools": {
       "components": [
         {
@@ -21537,7 +21537,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:d837c400-b6c0-4159-9410-b0de7cdaa812",
+  "serialNumber": "urn:uuid:94e6accc-7439-4fe7-9b95-983fec39a2cc",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
